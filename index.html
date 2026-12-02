@@ -151,7 +151,6 @@ h4{margin:16px 0 8px;color:var(--plum2)}
 /* =================== CARTE =================== */
 const CATS=[
  {id:'pk',name:'Fluffy Pancakes',em:'🥞',poste:'CUISINE'},
- {id:'ck',name:'Fluffy Cake',em:'🍰',poste:'CUISINE'},
  {id:'mt',name:'Matcha',em:'🍵',poste:'BAR'},
  {id:'bt',name:'Bubble Tea',em:'🧋',poste:'BAR'},
  {id:'ch',name:'Chocolat chaud',em:'🍫',poste:'BAR'},
@@ -172,7 +171,7 @@ const EXTRAS={
 const P0=[
  ['pk','pk-fraise','Fraise','🍓'],['pk','pk-mangue','Mangue','🥭'],['pk','pk-nutella','Nutella','🍫'],['pk','pk-banane','Banane','🍌'],
  ['pk','pk-pistache','Pistache','🟢'],['pk','pk-bueno','Bueno','🍫'],['pk','pk-oreo','Oreo','🍪'],
- ['ck','ck-speculoos','Spéculoos','🍪'],['ck','ck-bueno','Bueno','🍫'],['ck','ck-kinder','Kinder','🍫'],['ck','ck-matcha','Matcha','🍵'],['ck','ck-erable',"Sirop d'érable",'🍁'],
+ ['pk','pk-speculoos','Spéculoos','🍪'],['pk','pk-kinder','Kinder','🍫'],['pk','pk-matcha','Matcha','🍵'],['pk','pk-erable',"Sirop d'érable",'🍁'],
  ['mt','mt-latte','Matcha latte','🍵'],['mt','mt-mangue','Matcha mangue','🥭'],['mt','mt-fraise','Matcha fraise','🍓'],['mt','mt-pistache','Matcha pistache','🟢'],['mt','mt-choco','Matcha chocolat','🍫'],
  ['bt','bt-glace','Thé glacé','🧋'],['bt','bt-peche','Thé pêche','🍑'],['bt','bt-brown','Brown Sugar','🟤'],['bt','bt-taro','Taro','🟣'],
  ['ch','ch-pistache','Chocolat pistache','🟢'],['ch','ch-oreo','Chocolat Oreo','🍪'],['ch','ch-speculoos','Chocolat spéculoos','🍪'],['ch','ch-blanc','Chocolat blanc','🤍'],['ch','ch-viennois','Chocolat viennois','☁️'],
@@ -210,7 +209,7 @@ const laitPrice=()=>S.lait==null||S.lait===''?0:+S.lait;
 const catOf=id=>CATS.find(c=>c.id===id);
 function lineUnit(l){let u=price(l.id)||0;(l.x||[]).forEach(x=>u+=xprice(x));if(l.o&&l.o.lait&&l.o.lait!=='Classique')u+=laitPrice();return r2(u)}
 function lineOpts(l){const a=[];const o=l.o||{};Object.keys(o).forEach(k=>a.push(k==='temp'?o[k]:(k==='perles'?'Perles ':k==='sirop'?'Sirop ':'Lait ')+o[k].toLowerCase()));(l.x||[]).forEach(x=>a.push('+ '+EXTRAS[x].name.toLowerCase()));return a.join(' · ')}
-function lineName(l){const p=prod(l.id);const c=catOf(p?p.cat:'');if(!p)return l.name||'?';if(c&&(c.id==='pk'||c.id==='ck'))return c.name+' '+p.name;if(c&&c.id==='bt')return 'Bubble Tea '+p.name;return p.name}
+function lineName(l){const p=prod(l.id);const c=catOf(p?p.cat:'');if(!p)return l.name||'?';if(c&&c.id==='pk')return c.name+' '+p.name;if(c&&c.id==='bt')return 'Bubble Tea '+p.name;return p.name}
 const cartTotal=()=>r2(cart.reduce((s,l)=>s+lineUnit(l)*l.q,0));
 /* Remise à zéro automatique chaque nuit (la journée commerciale change à 5 h du matin) */
 function bizDay(t){const d=new Date((t||Date.now())-5*3600e3);return d.toDateString()}
