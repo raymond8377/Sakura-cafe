@@ -212,7 +212,16 @@ function lineUnit(l){let u=price(l.id)||0;(l.x||[]).forEach(x=>u+=xprice(x));if(
 function lineOpts(l){const a=[];const o=l.o||{};Object.keys(o).forEach(k=>a.push(k==='temp'?o[k]:(k==='perles'?'Perles ':k==='sirop'?'Sirop ':'Lait ')+o[k].toLowerCase()));(l.x||[]).forEach(x=>a.push('+ '+EXTRAS[x].name.toLowerCase()));return a.join(' · ')}
 function lineName(l){const p=prod(l.id);const c=catOf(p?p.cat:'');if(!p)return l.name||'?';if(c&&(c.id==='pk'||c.id==='ck'))return c.name+' '+p.name;if(c&&c.id==='bt')return 'Bubble Tea '+p.name;return p.name}
 const cartTotal=()=>r2(cart.reduce((s,l)=>s+lineUnit(l)*l.q,0));
-function checkDay(){const d=new Date().toDateString();if(S.day!==d&&!S.orders.length){S.day=d;S.n=0;save()}}
+/* Remise à zéro automatique chaque nuit (la journée commerciale change à 5 h du matin) */
+function bizDay(t){const d=new Date((t||Date.now())-5*3600e3);return d.toDateString()}
+function checkDay(){
+  const d=bizDay();if(S.day===d)return;
+  if(S.orders.length){const s2=stats(S.orders),t0=S.orders[0].t;
+    S.closures.push({date:new Date(t0-5*3600e3).toLocaleDateString('fr-FR'),n:s2.n,ca:r2(s2.ca),cb:r2(s2.cb),cash:r2(s2.cash),auto:true});
+    S.closures=S.closures.slice(-60)}
+  S.orders=[];S.n=0;S.day=d;save();
+  if(typeof view!=='undefined'){if(view==='pos')renderCart();else show(view)}
+}
 function toast(m,ms){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms||2600)}
 /* =================== VUES =================== */
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
@@ -400,12 +409,12 @@ function renderBilan(){
   $('#bilan').innerHTML=`<div class="kpis"><div class="kpi"><small>Chiffre du jour</small><b>${eur(s.ca)}</b></div><div class="kpi"><small>Commandes</small><b>${s.n}</b></div>
     <div class="kpi"><small>Carte</small><b>${eur(s.cb)}</b></div><div class="kpi"><small>Espèces</small><b>${eur(s.cash)}</b></div><div class="kpi"><small>Panier moyen</small><b>${eur(s.n?s.ca/s.n:0)}</b></div></div>
     <div class="panel"><h4 style="margin-top:0">Ventes par produit</h4>${it.length?`<table><tr><th>Produit</th><th class="r">Qté</th><th class="r">CA</th></tr>${it.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.q}</td><td class="r">${eur(v.ca)}</td></tr>`).join('')}</table>`:'<div class="empty">Pas encore de vente</div>'}</div>
-    <div class="panel"><h4 style="margin-top:0">Fin de journée</h4><p style="color:var(--mut);margin-top:0">Clôturer enregistre le bilan du jour et remet les numéros de commande à 001.</p>
+    <div class="panel"><h4 style="margin-top:0">Fin de journée</h4><p style="color:var(--mut);margin-top:0">Chaque nuit à 5 h, la caisse efface automatiquement la journée : les commandes disparaissent, les numéros repartent à 001 et seul le total du jour est gardé ci-dessous. Vous pouvez aussi clôturer à la main.</p>
       <button class="btn btn-w" id="close-day">Clôturer la journée</button></div>
     ${S.closures.length?`<div class="panel"><h4 style="margin-top:0">Journées clôturées</h4><table><tr><th>Date</th><th class="r">Cdes</th><th class="r">Carte</th><th class="r">Espèces</th><th class="r">Total</th></tr>${S.closures.slice().reverse().map(c=>`<tr><td>${esc(c.date)}</td><td class="r">${c.n}</td><td class="r">${eur(c.cb)}</td><td class="r">${eur(c.cash)}</td><td class="r"><b>${eur(c.ca)}</b></td></tr>`).join('')}</table></div>`:''}`;
   $('#close-day').onclick=()=>{if(!S.orders.length){toast('Aucune vente à clôturer');return}if(!confirmBox())return;
     const s2=stats(S.orders);S.closures.push({date:new Date().toLocaleDateString('fr-FR'),n:s2.n,ca:r2(s2.ca),cb:r2(s2.cb),cash:r2(s2.cash)});
-    S.orders=[];S.n=0;S.day=new Date().toDateString();save();renderBilan();toast('Journée clôturée')};
+    S.orders=[];S.n=0;S.day=bizDay();save();renderBilan();toast('Journée clôturée')};
 }
 /* =================== RÉGLAGES =================== */
 function renderSet(){
@@ -443,6 +452,8 @@ $('#set').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
     S.custom.push({cat:c,id,name:nm,em:catOf(c).em});const v=num($('#nprice').value);if(v!=null)S.prices[id]=r2(v);save();renderSet();toast('Produit ajouté')}});
 /* =================== DÉMARRAGE =================== */
 checkDay();renderPos();
+setInterval(()=>{if(!cart.length)checkDay()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!cart.length)checkDay()});
 let wl;async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
 document.addEventListener('click',wake);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
 </script>
