@@ -115,6 +115,21 @@ td.r,th.r{text-align:right}
 .pi .hide{padding:8px;border-radius:8px;background:var(--pink2);font-size:13px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 20px;border-radius:14px;font-weight:700;z-index:60;max-width:92%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 h4{margin:16px 0 8px;color:var(--plum2)}
+
+/* Gros carrés voyants */
+.cats{gap:10px;padding:12px}
+.cats button{padding:14px 20px;font-size:18px;border-radius:16px;background:#fff;border:3px solid var(--c);color:var(--c)}
+.cats button.on{background:var(--c);color:#fff}
+.grid{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px;padding:14px}
+.item{background:var(--c);border:0;color:#fff;border-radius:20px;min-height:168px;padding:14px;align-items:center;text-align:center;justify-content:center;gap:8px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.item:active{transform:translateY(3px);box-shadow:none;background:var(--c);filter:brightness(.9)}
+.item .em{font-size:52px}
+.item b{font-size:20px;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.item .pr{color:#fff;background:rgba(0,0,0,.25);border-radius:999px;padding:4px 14px;font-size:18px}
+.item .pr.na{color:#fff;background:rgba(0,0,0,.25);font-size:13px}
+.ln .q button{width:42px;height:42px}
+.ln .nm b{font-size:16px}
+@media (max-width:900px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.item{min-height:150px}.item .em{font-size:44px}.item b{font-size:18px}}
 </style>
 </head>
 <body>
@@ -150,11 +165,11 @@ h4{margin:16px 0 8px;color:var(--plum2)}
 'use strict';
 /* =================== CARTE =================== */
 const CATS=[
- {id:'pk',name:'Fluffy Pancakes',em:'🥞',poste:'CUISINE'},
- {id:'mt',name:'Matcha',em:'🍵',poste:'BAR'},
- {id:'bt',name:'Bubble Tea',em:'🧋',poste:'BAR'},
- {id:'ch',name:'Chocolat chaud',em:'🍫',poste:'BAR'},
- {id:'cf',name:'Cafés',em:'☕',poste:'BAR'}
+ {id:'pk',name:'Fluffy Pancakes',em:'🥞',poste:'CUISINE',col:'#d9822b'},
+ {id:'mt',name:'Matcha',em:'🍵',poste:'BAR',col:'#4f8a3a'},
+ {id:'bt',name:'Bubble Tea',em:'🧋',poste:'BAR',col:'#7b4fa0'},
+ {id:'ch',name:'Chocolat chaud',em:'🍫',poste:'BAR',col:'#7a4428'},
+ {id:'cf',name:'Cafés',em:'☕',poste:'BAR',col:'#b0306a'}
 ];
 /* Groupes d'options (choix obligatoires) */
 const GROUPS={
@@ -169,13 +184,13 @@ const EXTRAS={
  sup:{name:'Supplément'}
 };
 const P0=[
- ['pk','pk-fraise','Fraise','🍓'],['pk','pk-mangue','Mangue','🥭'],['pk','pk-nutella','Nutella','🍫'],['pk','pk-banane','Banane','🍌'],
- ['pk','pk-pistache','Pistache','🟢'],['pk','pk-bueno','Bueno','🍫'],['pk','pk-oreo','Oreo','🍪'],
- ['pk','pk-speculoos','Spéculoos','🍪'],['pk','pk-kinder','Kinder','🍫'],['pk','pk-matcha','Matcha','🍵'],['pk','pk-erable',"Sirop d'érable",'🍁'],
- ['mt','mt-latte','Matcha latte','🍵'],['mt','mt-mangue','Matcha mangue','🥭'],['mt','mt-fraise','Matcha fraise','🍓'],['mt','mt-pistache','Matcha pistache','🟢'],['mt','mt-choco','Matcha chocolat','🍫'],
- ['bt','bt-glace','Thé glacé','🧋'],['bt','bt-peche','Thé pêche','🍑'],['bt','bt-brown','Brown Sugar','🟤'],['bt','bt-taro','Taro','🟣'],
- ['ch','ch-pistache','Chocolat pistache','🟢'],['ch','ch-oreo','Chocolat Oreo','🍪'],['ch','ch-speculoos','Chocolat spéculoos','🍪'],['ch','ch-blanc','Chocolat blanc','🤍'],['ch','ch-viennois','Chocolat viennois','☁️'],
- ['cf','cf-expresso','Expresso','☕'],['cf','cf-double','Double expresso','☕'],['cf','cf-cappuccino','Cappuccino','☕'],['cf','cf-latte-vanille','Latte vanille','🥛']
+ ['pk','pk-fraise','Fraise','🍓','#d6334a'],['pk','pk-mangue','Mangue','🥭','#e8901c'],['pk','pk-nutella','Nutella','🌰','#6b3a1e'],['pk','pk-banane','Banane','🍌','#c9a100'],
+ ['pk','pk-pistache','Pistache','🟢','#5f8f2f'],['pk','pk-bueno','Bueno','🍫','#b5651d'],['pk','pk-oreo','Oreo','⚫','#1f1f2b'],
+ ['pk','pk-speculoos','Spéculoos','🍪','#a0602a'],['pk','pk-kinder','Kinder','🥛','#e0561b'],['pk','pk-matcha','Matcha','🍵','#3f7a3a'],['pk','pk-erable',"Sirop d'érable",'🍁','#b8461b'],
+ ['mt','mt-latte','Matcha latte','🍵','#4f8a3a'],['mt','mt-mangue','Matcha mangue','🥭','#e8901c'],['mt','mt-fraise','Matcha fraise','🍓','#d6334a'],['mt','mt-pistache','Matcha pistache','🟢','#6e9a2f'],['mt','mt-choco','Matcha chocolat','🍫','#6b3a1e'],
+ ['bt','bt-glace','Thé glacé','🧋','#a86a1e'],['bt','bt-peche','Thé pêche','🍑','#e9785a'],['bt','bt-brown','Brown Sugar','🟤','#5b3417'],['bt','bt-taro','Taro','🟣','#7b4fa0'],
+ ['ch','ch-pistache','Chocolat pistache','🟢','#5f8f2f'],['ch','ch-oreo','Chocolat Oreo','🍪','#1f1f2b'],['ch','ch-speculoos','Chocolat spéculoos','🍪','#a0602a'],['ch','ch-blanc','Chocolat blanc','🤍','#b89b7a'],['ch','ch-viennois','Chocolat viennois','☁️','#7a4428'],
+ ['cf','cf-expresso','Expresso','☕','#3d2b1f'],['cf','cf-double','Double expresso','☕','#2a1c13'],['cf','cf-cappuccino','Cappuccino','☕','#8a5a3a'],['cf','cf-latte-vanille','Latte vanille','🥛','#c08a3e']
 ];
 /* Options par catégorie, ajustées par produit */
 function optsFor(p){
@@ -201,7 +216,7 @@ const eur=n=>{n=r2(+n||0);const a=Math.abs(n);return (n<0?'-':'')+(a%1?a.toFixed
 const pad=n=>String(n).padStart(3,'0');
 const hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
-function products(){return P0.map(a=>({cat:a[0],id:a[1],name:a[2],em:a[3]})).concat(S.custom.map(p=>({...p,custom:true})))}
+function products(){return P0.map(a=>({cat:a[0],id:a[1],name:a[2],em:a[3],col:a[4]})).concat(S.custom.map(p=>({...p,custom:true})))}
 const prod=id=>products().find(p=>p.id===id);
 const price=id=>{const v=S.prices[id];return v==null||v===''?null:+v};
 const xprice=id=>{const v=S.extraPrices[id];return v==null||v===''?0:+v};
@@ -227,9 +242,9 @@ function show(v){view=v;document.querySelectorAll('.tabs button').forEach(b=>b.c
   ['pos','orders','bilan','set'].forEach(x=>$('#v-'+x).hidden=x!==v);
   if(v==='pos')renderPos();if(v==='orders')renderOrders();if(v==='bilan')renderBilan();if(v==='set')renderSet()}
 function renderPos(){
-  $('#cats').innerHTML=CATS.map(c=>`<button data-c="${c.id}" class="${c.id===cat?'on':''}">${c.em} ${esc(c.name)}</button>`).join('');
+  $('#cats').innerHTML=CATS.map(c=>`<button data-c="${c.id}" style="--c:${c.col}" class="${c.id===cat?'on':''}">${c.em} ${esc(c.name)}</button>`).join('');
   const list=products().filter(p=>p.cat===cat&&!S.hidden[p.id]);
-  $('#grid').innerHTML=list.map(p=>{const pr=price(p.id);return `<button class="item" data-p="${p.id}"><span class="em">${p.em||catOf(p.cat).em}</span><b>${esc(p.name)}</b>${pr==null?'<span class="pr na">Prix à définir</span>':`<span class="pr">${eur(pr)}</span>`}</button>`}).join('')||'<div class="empty">Aucun produit</div>';
+  $('#grid').innerHTML=list.map(p=>{const pr=price(p.id);return `<button class="item" style="--c:${p.col||catOf(p.cat).col}" data-p="${p.id}"><span class="em">${p.em||catOf(p.cat).em}</span><b>${esc(p.name)}</b>${pr==null?'<span class="pr na">Prix à définir</span>':`<span class="pr">${eur(pr)}</span>`}</button>`}).join('')||'<div class="empty">Aucun produit</div>';
   renderCart();
 }
 $('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;renderPos()}};
