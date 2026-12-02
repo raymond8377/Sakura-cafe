@@ -217,8 +217,7 @@ function bizDay(t){const d=new Date((t||Date.now())-5*3600e3);return d.toDateStr
 function checkDay(){
   const d=bizDay();if(S.day===d)return;
   if(S.orders.length){const s2=stats(S.orders),t0=S.orders[0].t;
-    S.closures.push({date:new Date(t0-5*3600e3).toLocaleDateString('fr-FR'),n:s2.n,ca:r2(s2.ca),cb:r2(s2.cb),cash:r2(s2.cash),auto:true});
-    S.closures=S.closures.slice(-60)}
+    S.closures.push({date:new Date(t0-5*3600e3).toLocaleDateString('fr-FR'),n:s2.n,ca:r2(s2.ca),cb:r2(s2.cb),cash:r2(s2.cash),auto:true,orders:S.orders})}
   S.orders=[];S.n=0;S.day=d;save();
   if(typeof view!=='undefined'){if(view==='pos')renderCart();else show(view)}
 }
@@ -409,11 +408,11 @@ function renderBilan(){
   $('#bilan').innerHTML=`<div class="kpis"><div class="kpi"><small>Chiffre du jour</small><b>${eur(s.ca)}</b></div><div class="kpi"><small>Commandes</small><b>${s.n}</b></div>
     <div class="kpi"><small>Carte</small><b>${eur(s.cb)}</b></div><div class="kpi"><small>Espèces</small><b>${eur(s.cash)}</b></div><div class="kpi"><small>Panier moyen</small><b>${eur(s.n?s.ca/s.n:0)}</b></div></div>
     <div class="panel"><h4 style="margin-top:0">Ventes par produit</h4>${it.length?`<table><tr><th>Produit</th><th class="r">Qté</th><th class="r">CA</th></tr>${it.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.q}</td><td class="r">${eur(v.ca)}</td></tr>`).join('')}</table>`:'<div class="empty">Pas encore de vente</div>'}</div>
-    <div class="panel"><h4 style="margin-top:0">Fin de journée</h4><p style="color:var(--mut);margin-top:0">Chaque nuit à 5 h, la caisse efface automatiquement la journée : les commandes disparaissent, les numéros repartent à 001 et seul le total du jour est gardé ci-dessous. Vous pouvez aussi clôturer à la main.</p>
+    <div class="panel"><h4 style="margin-top:0">Fin de journée</h4><p style="color:var(--mut);margin-top:0">Chaque nuit à 5 h, la caisse clôture automatiquement la journée : les numéros repartent à 001 et toutes les commandes du jour sont archivées ci-dessous. Vous pouvez aussi clôturer à la main.</p>
       <button class="btn btn-w" id="close-day">Clôturer la journée</button></div>
     ${S.closures.length?`<div class="panel"><h4 style="margin-top:0">Journées clôturées</h4><table><tr><th>Date</th><th class="r">Cdes</th><th class="r">Carte</th><th class="r">Espèces</th><th class="r">Total</th></tr>${S.closures.slice().reverse().map(c=>`<tr><td>${esc(c.date)}</td><td class="r">${c.n}</td><td class="r">${eur(c.cb)}</td><td class="r">${eur(c.cash)}</td><td class="r"><b>${eur(c.ca)}</b></td></tr>`).join('')}</table></div>`:''}`;
   $('#close-day').onclick=()=>{if(!S.orders.length){toast('Aucune vente à clôturer');return}if(!confirmBox())return;
-    const s2=stats(S.orders);S.closures.push({date:new Date().toLocaleDateString('fr-FR'),n:s2.n,ca:r2(s2.ca),cb:r2(s2.cb),cash:r2(s2.cash)});
+    const s2=stats(S.orders);S.closures.push({date:new Date().toLocaleDateString('fr-FR'),n:s2.n,ca:r2(s2.ca),cb:r2(s2.cb),cash:r2(s2.cash),orders:S.orders});
     S.orders=[];S.n=0;S.day=bizDay();save();renderBilan();toast('Journée clôturée')};
 }
 /* =================== RÉGLAGES =================== */
