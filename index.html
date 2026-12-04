@@ -315,7 +315,7 @@ function addLine(l){const key=JSON.stringify([l.id,l.o,l.x]);const ex=cart.find(
 /* Paiement */
 $('#pay').onclick=()=>{
   if(!cart.length)return;
-  const total=cartTotal();let mode='cb',given='',name='';
+  const total=cartTotal();let mode='cb',given='',name='',bip='';
   const noPrice=cart.some(l=>price(l.id)==null);
   const draw=()=>{
     const g=num(given),rendu=mode==='cash'&&g!=null&&g>total?g-total:0;
@@ -324,27 +324,28 @@ $('#pay').onclick=()=>{
     ${mode==='cash'?`<label class="field"><span>Montant reçu</span><input id="given" inputmode="decimal" placeholder="${eur(total)}" value="${esc(given)}"></label>
       <div class="quick">${[total,5,10,20,50].filter((v,i,a)=>v>=total&&a.indexOf(v)===i).map(v=>`<button data-gv="${v}">${eur(v)}</button>`).join('')}</div>
       ${rendu?`<div class="rendu">À rendre : ${eur(rendu)}</div>`:''}`:''}
-    <label class="field"><span>Prénom ou n° de bipeur <small style="color:var(--mut);font-weight:500">(facultatif)</small></span><input id="nm" maxlength="20" value="${esc(name)}" autocomplete="off"></label>
+    <label class="field"><span>📟 N° de bipeur</span><input id="bip" inputmode="numeric" maxlength="4" value="${esc(bip)}" autocomplete="off" style="font-size:26px;font-weight:800"></label>
+    <label class="field"><span>Prénom <small style="color:var(--mut);font-weight:500">(facultatif)</small></span><input id="nm" maxlength="20" value="${esc(name)}" autocomplete="off"></label>
     <div class="foot"><button class="btn btn-g" data-close>Retour</button><button class="btn btn-ok" data-ok>Valider${S.print.auto?' et imprimer':''}</button></div>`,e=>{
       const t=e.target.closest('button');if(!t)return;
       if(t.dataset.mode){mode=t.dataset.mode;draw()}
       else if(t.dataset.gv){given=String(t.dataset.gv);draw()}
       else if('close' in t.dataset)closeSheet();
-      else if('ok' in t.dataset)finish(mode,mode==='cash'?(num(given)||total):total,name.trim())});
+      else if('ok' in t.dataset)finish(mode,mode==='cash'?(num(given)||total):total,name.trim(),bip.trim())});
     const gi=$('#given');if(gi)gi.oninput=()=>{given=gi.value;const pos=gi.selectionStart;draw();const n=$('#given');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
-    const ni=$('#nm');ni.oninput=()=>{name=ni.value};
+    const ni=$('#nm');ni.oninput=()=>{name=ni.value};const bi=$('#bip');bi.oninput=()=>{bip=bi.value};
   };
   draw();
 };
-function finish(mode,given,name){
+function finish(mode,given,name,bip){
   checkDay();
   const total=cartTotal();S.n++;
-  const o={id:'o'+Date.now(),n:S.n,t:Date.now(),name,pay:mode,given:r2(given),total,
+  const o={id:'o'+Date.now(),n:S.n,t:Date.now(),name,bip:bip||'',pay:mode,given:r2(given),total,
     lines:cart.map(l=>({id:l.id,name:lineName(l),opts:lineOpts(l),desc:DESC[l.id]||'',q:l.q,u:lineUnit(l),cat:(prod(l.id)||{}).cat,o:l.o,x:l.x}))};
   S.orders.push(o);save();cart=[];renderCart();
   const rendu=mode==='cash'&&given>total?given-total:0;
-  if(S.print.auto){printOrder(o);closeSheet();toast(`Commande ${pad(o.n)}${rendu?' · À RENDRE : '+eur(rendu):''} · tickets envoyés`,rendu?6000:3000);return}
-  sheet(`<div style="text-align:center"><div class="sub">Commande</div><div class="big">${pad(o.n)}</div>${o.name?`<div style="font-size:20px;font-weight:800;margin-top:6px">${esc(o.name)}</div>`:''}
+  if(S.print.auto){printOrder(o);closeSheet();toast(`Commande ${pad(o.n)}${o.bip?' · Bipeur '+o.bip:''}${rendu?' · À RENDRE : '+eur(rendu):''} · tickets envoyés`,rendu?6000:3000);return}
+  sheet(`<div style="text-align:center"><div class="sub">Commande</div><div class="big">${pad(o.n)}</div>${o.bip?`<div style="font-size:30px;font-weight:900;margin-top:6px">📟 Bipeur ${esc(o.bip)}</div>`:''}${o.name?`<div style="font-size:20px;font-weight:800;margin-top:6px">${esc(o.name)}</div>`:''}
     <div style="margin:10px 0;font-size:18px">${eur(total)} · ${mode==='cb'?'carte':'espèces'}</div>${rendu?`<div class="rendu">À rendre : ${eur(rendu)}</div>`:''}</div>
     <div class="foot" style="grid-template-columns:1fr 1fr"><button class="btn btn-g" data-pr>🖨 Imprimer les tickets</button><button class="btn btn-p" data-close>Nouvelle commande</button></div>`,e=>{
       const t=e.target.closest('button');if(!t)return;if('pr' in t.dataset)printOrder(o);if('close' in t.dataset)closeSheet()});
@@ -362,6 +363,7 @@ function escpos(o,which){
     C(27,97,1);C(27,69,1);C(29,33,17);T('SAKURA CAFE');NL();C(29,33,0);C(27,69,0);
     T(d.toLocaleDateString('fr-FR')+'  '+hm(o.t));NL();hr();
     T('VOTRE COMMANDE');NL();C(29,33,51);C(27,69,1);T(pad(o.n));NL();C(29,33,0);C(27,69,0);
+    if(o.bip){C(27,69,1);C(29,33,34);T('BIPEUR '+o.bip);NL();C(29,33,0);C(27,69,0)}
     if(o.name){C(29,33,17);T(o.name);NL();C(29,33,0)}
     hr();C(27,97,0);
     o.lines.forEach(l=>{row(`${l.q}x ${l.name}`,noAcc(eur(l.u*l.q)));if(l.opts){T('   '+noAcc(l.opts).slice(0,120));NL()}});
@@ -372,6 +374,7 @@ function escpos(o,which){
   }
   if(which.includes('prep')){
     C(27,64);C(27,97,1);C(27,69,1);T('PREPARATION');NL();C(29,33,68);T(pad(o.n));NL();C(29,33,0);
+    if(o.bip){C(27,69,1);C(29,33,34);T('BIPEUR '+o.bip);NL();C(29,33,0);C(27,69,0)}
     if(o.name){C(29,33,17);T(o.name);NL();C(29,33,0)}
     C(27,69,0);T(hm(o.t));NL();C(27,97,0);
     ['CUISINE','BAR'].forEach(po=>{const L=o.lines.filter(l=>(catOf(l.cat)||{}).poste===po||(!catOf(l.cat)&&po==='BAR'));if(!L.length)return;
@@ -394,7 +397,7 @@ function imgTicket(o,which){
   const d=new Date(o.t);
   if(which.includes('client')){
     ctr('SAKURA CAFÉ',42,true);ctr(d.toLocaleDateString('fr-FR')+' · '+hm(o.t),24);hr();
-    ctr('VOTRE COMMANDE',26);ctr(pad(o.n),130,true);if(o.name)ctr(o.name,44,true);hr();
+    ctr('VOTRE COMMANDE',26);ctr(pad(o.n),130,true);if(o.bip)ctr('📟 BIPEUR '+o.bip,56,true);if(o.name)ctr(o.name,44,true);hr();
     o.lines.forEach(l=>{row(`${l.q}× ${l.name}`,eur(l.u*l.q),26);if(l.opts)row('   '+l.opts,'',21)});
     hr();row('TOTAL TTC',eur(o.total),36,true);
     row(o.pay==='cb'?'Payé par carte':'Espèces reçues',o.pay==='cb'?'':eur(o.given),24);if(o.pay==='cash'&&o.given>o.total)row('Rendu',eur(o.given-o.total),24);
@@ -402,7 +405,7 @@ function imgTicket(o,which){
   }
   if(which.includes('client')&&which.includes('prep')){ctr('✂ - - - - - - - - - - - - - - - -',22);y+=20}
   if(which.includes('prep')){
-    ctr('PRÉPARATION',30,true);ctr(pad(o.n),130,true);if(o.name)ctr(o.name,44,true);ctr(hm(o.t),24);
+    ctr('PRÉPARATION',30,true);ctr(pad(o.n),130,true);if(o.bip)ctr('📟 BIPEUR '+o.bip,56,true);if(o.name)ctr(o.name,44,true);ctr(hm(o.t),24);
     ['CUISINE','BAR'].forEach(po=>{const L=o.lines.filter(l=>(catOf(l.cat)||{}).poste===po||(!catOf(l.cat)&&po==='BAR'));if(!L.length)return;
       hr();ctr('— '+po+' —',28,true);L.forEach(l=>{row(`${l.q}× ${l.name}`,'',34,true);if(l.opts)row('   '+l.opts,'',27);if(l.desc)row('   › '+l.desc,'',22)})});
     hr();y+=24;
@@ -424,11 +427,11 @@ function printOrder(o,only){
 function renderOrders(){
   const L=S.orders.slice().reverse();
   $('#orders').innerHTML=`<h4 style="margin-top:0">Commandes du jour (${S.orders.filter(o=>!o.cancel).length})</h4>`+(L.length?L.map(o=>`<div class="ord ${o.cancel?'cx':''}"><span class="n">${pad(o.n)}</span>
-    <div class="d"><b>${o.lines.map(l=>l.q+'× '+esc(l.name)).join(', ')}</b><br>${hm(o.t)} · ${o.pay==='cb'?'carte':'espèces'}${o.name?' · '+esc(o.name):''}${o.cancel?' · <b style="color:var(--warn)">ANNULÉE</b>':''}</div>
+    <div class="d"><b>${o.lines.map(l=>l.q+'× '+esc(l.name)).join(', ')}</b><br>${hm(o.t)} · ${o.pay==='cb'?'carte':'espèces'}${o.bip?' · 📟 '+esc(o.bip):''}${o.name?' · '+esc(o.name):''}${o.cancel?' · <b style="color:var(--warn)">ANNULÉE</b>':''}</div>
     <b style="font-size:18px">${eur(o.total)}</b><button class="btn btn-g" style="padding:12px" data-o="${o.id}">Ouvrir</button></div>`).join(''):'<div class="empty">Aucune commande pour l\'instant</div>');
 }
 $('#orders').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=S.orders.find(x=>x.id===b.dataset.o);if(!o)return;
-  sheet(`<h2>Commande ${pad(o.n)}${o.cancel?' <span style="color:var(--warn)">(annulée)</span>':''}</h2><div class="sub">${new Date(o.t).toLocaleDateString('fr-FR')} · ${hm(o.t)} · ${o.pay==='cb'?'carte':'espèces'}${o.name?' · '+esc(o.name):''}</div>
+  sheet(`<h2>Commande ${pad(o.n)}${o.cancel?' <span style="color:var(--warn)">(annulée)</span>':''}</h2><div class="sub">${new Date(o.t).toLocaleDateString('fr-FR')} · ${hm(o.t)} · ${o.pay==='cb'?'carte':'espèces'}${o.bip?' · 📟 bipeur '+esc(o.bip):''}${o.name?' · '+esc(o.name):''}</div>
     <table>${o.lines.map(l=>`<tr><td><b>${l.q}× ${esc(l.name)}</b>${l.opts?`<br><small style="color:var(--mut)">${esc(l.opts)}</small>`:''}</td><td class="r">${eur(l.u*l.q)}</td></tr>`).join('')}
     <tr><td><b>Total</b></td><td class="r"><b>${eur(o.total)}</b></td></tr></table>
     <div class="foot" style="grid-template-columns:1fr 1fr;margin-top:14px"><button class="btn btn-g" data-pc>🖨 Ticket client</button><button class="btn btn-g" data-pp>🖨 Ticket préparation</button></div>
@@ -482,7 +485,7 @@ $('#set').addEventListener('change',e=>{const t=e.target;
   if('lait' in t.dataset){const v=num(t.value);S.lait=t.value.trim()===''||v==null?null:r2(v);save();toast('Prix enregistré',1200)}});
 $('#set').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.pr){S.print[t.dataset.pr]=!S.print[t.dataset.pr];save();renderSet()}
-  if(t.id==='test')printOrder({n:999,t:Date.now(),name:'Test',pay:'cb',given:9.5,total:9.5,lines:[{name:'Fluffy Pancakes Fraise',opts:'+ chantilly',q:1,u:9.5,cat:'pk'},{name:'Bubble Tea Thé glacé',opts:'Sirop mangue · Perles tapioca',q:1,u:0,cat:'bt'}]});
+  if(t.id==='test')printOrder({n:999,t:Date.now(),name:'Test',bip:'12',pay:'cb',given:9.5,total:9.5,lines:[{name:'Fluffy Pancakes Fraise',opts:'+ chantilly',q:1,u:9.5,cat:'pk'},{name:'Bubble Tea Thé glacé',opts:'Sirop mangue · Perles tapioca',q:1,u:0,cat:'bt'}]});
   if(t.dataset.hide){S.hidden[t.dataset.hide]=!S.hidden[t.dataset.hide];save();renderSet()}
   if(t.dataset.del){S.custom=S.custom.filter(p=>p.id!==t.dataset.del);delete S.prices[t.dataset.del];save();renderSet()}
   if(t.id==='nadd'){const nm=$('#nname').value.trim();if(!nm){toast('Tapez un nom');return}const c=$('#ncat').value,id='u'+Date.now();
