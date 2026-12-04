@@ -177,6 +177,7 @@ const GROUPS={
  temp:{name:'Service',ch:['Glacé','Chaud']},
  lait:{name:'Lait',ch:['Classique','Amande','Avoine','Coco']},
  sirop:{name:'Sirop',ch:['Mangue','Pêche','Fraise','Fruit de la passion','Framboise']},
+ creme:{name:'Crème',ch:['Mascarpone vanille','Mascarpone matcha']},
  perles:{name:'Perles',ch:['Tapioca','Fraise','Fruit de la passion','Pêche','Framboise']}
 };
 /* Suppléments payants (prix réglables) */
@@ -185,8 +186,8 @@ const EXTRAS={
  sup:{name:'Supplément'}
 };
 const P0=[
- ['pk','pk-fraise','Fraise','🍓','#d6334a'],['pk','pk-mangue','Mangue','🥭','#e8901c'],['pk','pk-nutella','Nutella','🌰','#6b3a1e'],['pk','pk-banane','Banane','🍌','#c9a100'],
- ['pk','pk-pistache','Pistache','🟢','#5f8f2f'],['pk','pk-bueno','Bueno','🍫','#b5651d'],['pk','pk-oreo','Oreo','⚫','#1f1f2b'],
+ ['pk','pk-fraise','Fraise','🍓','#d6334a'],['pk','pk-mangue','Mangue','🥭','#e8901c'],['pk','pk-nutella','Nutella Banane','🍌','#6b3a1e'],
+ ['pk','pk-pistache','Pistache','🟢','#5f8f2f'],['pk','pk-bueno','Le Bueno','🍫','#b5651d'],['pk','pk-oreo','Oreo','⚫','#1f1f2b'],['pk','pk-bounty','Bounty','🥥','#5a3a22'],
  ['pk','pk-speculoos','Spéculoos','🍪','#a0602a'],['pk','pk-kinder','Kinder','🥛','#e0561b'],['pk','pk-matcha','Matcha','🍵','#3f7a3a'],['pk','pk-erable',"Sirop d'érable",'🍁','#b8461b'],
  ['mt','mt-latte','Matcha latte','🍵','#4f8a3a'],['mt','mt-mangue','Matcha mangue','🥭','#e8901c'],['mt','mt-fraise','Matcha fraise','🍓','#d6334a'],['mt','mt-pistache','Matcha pistache','🟢','#6e9a2f'],['mt','mt-choco','Matcha chocolat','🍫','#6b3a1e'],
  ['bt','bt-glace','Thé glacé','🧋','#a86a1e'],['bt','bt-peche','Thé pêche','🍑','#e9785a'],['bt','bt-brown','Brown Sugar','🟤','#5b3417'],['bt','bt-taro','Taro','🟣','#7b4fa0'],
@@ -194,6 +195,20 @@ const P0=[
  ['cf','cf-expresso','Expresso','☕','#3d2b1f'],['cf','cf-double','Double expresso','☕','#2a1c13'],['cf','cf-cappuccino','Cappuccino','☕','#8a5a3a'],['cf','cf-latte-vanille','Latte vanille','🥛','#c08a3e'],
  ['bo','bo-eau',"Bouteille d'eau",'💧','#2a7ab0'],['bo','bo-soda','Soda','🥤','#c0392b']
 ];
+/* Garnitures (toppings) affichées et imprimées sur le ticket préparation */
+const DESC={
+ 'pk-speculoos':'Chocolat blanc, coulis caramel beurre salé, éclats de spéculoos, 1 biscuit spéculoos',
+ 'pk-bounty':'Chocolat au lait, noix de coco en poudre, 1 Bounty',
+ 'pk-kinder':'Pâte à tartiner Kinder, filet de chocolat blanc, 1 Kinder',
+ 'pk-matcha':'Crème mascarpone (vanille ou matcha), poudre de matcha',
+ 'pk-erable':"Sirop d'érable généreux, bananes fraîches",
+ 'pk-fraise':'Crème mascarpone vanille, coulis de fraises, fraises',
+ 'pk-mangue':'Crème mascarpone vanille, coulis de mangue, morceaux de mangue',
+ 'pk-nutella':'Nutella fondant, bananes fraîches',
+ 'pk-pistache':'Chocolat blanc, crème de pistache, éclats de pistaches',
+ 'pk-bueno':'Crème de Bueno, filet de chocolat blanc',
+ 'pk-oreo':"Chocolat blanc, éclats d'Oreo, 1 Oreo"
+};
 /* Prix par défaut (modifiables dans Réglages) */
 const DEF_PRICES={'bo-eau':2.5,'bo-soda':3.5};
 P0.forEach(p=>{if(p[0]==='pk')DEF_PRICES[p[1]]=9});
@@ -204,6 +219,7 @@ function optsFor(p){
   if(c==='bt'){if(id==='bt-brown')return {g:['lait'],x:['sup']};if(id==='bt-taro')return {g:['perles'],x:['sup']};
     if(p.custom)return {g:['sirop','perles'],x:['sup']};return {g:['sirop','perles'],x:['sup']}}
   if(c==='bo')return {g:[],x:[]};
+  if(id==='pk-matcha')return {g:['creme'],x:['chantilly','sup']};
   if(c==='ch')return {g:[],x:['chantilly','sup']};
   if(c==='cf')return (id==='cf-cappuccino'||id==='cf-latte-vanille')?{g:['lait'],x:['chantilly','sup']}:{g:[],x:['sup']};
   return {g:[],x:['chantilly','sup']};
@@ -229,7 +245,7 @@ const xprice=id=>{const v=S.extraPrices[id];return v==null||v===''?0:+v};
 const laitPrice=()=>S.lait==null||S.lait===''?0:+S.lait;
 const catOf=id=>CATS.find(c=>c.id===id);
 function lineUnit(l){let u=price(l.id)||0;(l.x||[]).forEach(x=>u+=xprice(x));if(l.o&&l.o.lait&&l.o.lait!=='Classique')u+=laitPrice();return r2(u)}
-function lineOpts(l){const a=[];const o=l.o||{};Object.keys(o).forEach(k=>a.push(k==='temp'?o[k]:(k==='perles'?'Perles ':k==='sirop'?'Sirop ':'Lait ')+o[k].toLowerCase()));(l.x||[]).forEach(x=>a.push('+ '+EXTRAS[x].name.toLowerCase()));return a.join(' · ')}
+function lineOpts(l){const a=[];const o=l.o||{};Object.keys(o).forEach(k=>a.push(k==='temp'?o[k]:k==='creme'?'Crème '+o[k].toLowerCase():(k==='perles'?'Perles ':k==='sirop'?'Sirop ':'Lait ')+o[k].toLowerCase()));(l.x||[]).forEach(x=>a.push('+ '+EXTRAS[x].name.toLowerCase()));return a.join(' · ')}
 function lineName(l){const p=prod(l.id);const c=catOf(p?p.cat:'');if(!p)return l.name||'?';if(c&&c.id==='pk')return c.name+' '+p.name;if(c&&c.id==='bt')return 'Bubble Tea '+p.name;return p.name}
 const cartTotal=()=>r2(cart.reduce((s,l)=>s+lineUnit(l)*l.q,0));
 /* Remise à zéro automatique chaque nuit (la journée commerciale change à 5 h du matin) */
@@ -280,7 +296,7 @@ function openItem(id){
   if(O.g.includes('temp'))sel.temp=p.cat==='mt'?'Glacé':'Chaud';
   const draw=()=>{
     const unit=lineUnit({id,o:sel,x:Object.keys(xs).filter(k=>xs[k])});
-    sheet(`<h2>${p.em||''} ${esc(lineName({id}))}</h2><div class="sub">${price(id)==null?'<span style="color:var(--warn)">Prix à définir dans Réglages</span>':eur(price(id))}</div>
+    sheet(`<h2>${p.em||''} ${esc(lineName({id}))}</h2>${DESC[id]?`<div class="sub" style="font-style:italic">${esc(DESC[id])}</div>`:''}<div class="sub">${price(id)==null?'<span style="color:var(--warn)">Prix à définir dans Réglages</span>':eur(price(id))}</div>
     ${O.g.map(g=>`<div class="grp"><b>${GROUPS[g].name}${!sel[g]?'<em>à choisir</em>':''}${g==='lait'&&laitPrice()?` <small style="color:var(--mut);font-weight:600">(végétal +${eur(laitPrice())})</small>`:''}</b><div class="chips">${GROUPS[g].ch.map(c=>`<button class="chip ${sel[g]===c?'on':''}" data-g="${g}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`).join('')}
     ${XS.length?`<div class="grp"><b>Suppléments</b><div class="chips">${XS.map(x=>`<button class="chip ${xs[x]?'on':''}" data-x="${x}">+ ${EXTRAS[x].name}<small>${eur(xprice(x))}</small></button>`).join('')}</div></div>`:''}
     <div class="qty"><button data-q="-1">−</button><span>${q}</span><button data-q="1">+</button><span style="flex:1"></span><b style="font-size:22px">${eur(unit*q)}</b></div>
@@ -323,7 +339,7 @@ function finish(mode,given,name){
   checkDay();
   const total=cartTotal();S.n++;
   const o={id:'o'+Date.now(),n:S.n,t:Date.now(),name,pay:mode,given:r2(given),total,
-    lines:cart.map(l=>({id:l.id,name:lineName(l),opts:lineOpts(l),q:l.q,u:lineUnit(l),cat:(prod(l.id)||{}).cat,o:l.o,x:l.x}))};
+    lines:cart.map(l=>({id:l.id,name:lineName(l),opts:lineOpts(l),desc:DESC[l.id]||'',q:l.q,u:lineUnit(l),cat:(prod(l.id)||{}).cat,o:l.o,x:l.x}))};
   S.orders.push(o);save();cart=[];renderCart();
   const rendu=mode==='cash'&&given>total?given-total:0;
   if(S.print.auto){printOrder(o);closeSheet();toast(`Commande ${pad(o.n)}${rendu?' · À RENDRE : '+eur(rendu):''} · tickets envoyés`,rendu?6000:3000);return}
@@ -360,7 +376,8 @@ function escpos(o,which){
     ['CUISINE','BAR'].forEach(po=>{const L=o.lines.filter(l=>(catOf(l.cat)||{}).poste===po||(!catOf(l.cat)&&po==='BAR'));if(!L.length)return;
       hr();C(27,69,1);T('== '+po+' ==');NL();C(27,69,0);
       L.forEach(l=>{C(27,69,1);C(29,33,17);T(noAcc(`${l.q}x ${l.name}`).slice(0,40));NL();C(29,33,0);C(27,69,0);
-        if(l.opts){C(29,33,1);T('  '+noAcc(l.opts).slice(0,160));NL();C(29,33,0)}})});
+        if(l.opts){C(29,33,1);T('  '+noAcc(l.opts).slice(0,160));NL();C(29,33,0)}
+        if(l.desc){T('  > '+noAcc(l.desc).slice(0,200));NL()}})});
     hr();NL();NL();NL();NL();C(29,86,66,0);
   }
   let bin='';B.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin);
@@ -386,7 +403,7 @@ function imgTicket(o,which){
   if(which.includes('prep')){
     ctr('PRÉPARATION',30,true);ctr(pad(o.n),130,true);if(o.name)ctr(o.name,44,true);ctr(hm(o.t),24);
     ['CUISINE','BAR'].forEach(po=>{const L=o.lines.filter(l=>(catOf(l.cat)||{}).poste===po||(!catOf(l.cat)&&po==='BAR'));if(!L.length)return;
-      hr();ctr('— '+po+' —',28,true);L.forEach(l=>{row(`${l.q}× ${l.name}`,'',34,true);if(l.opts)row('   '+l.opts,'',27)})});
+      hr();ctr('— '+po+' —',28,true);L.forEach(l=>{row(`${l.q}× ${l.name}`,'',34,true);if(l.opts)row('   '+l.opts,'',27);if(l.desc)row('   › '+l.desc,'',22)})});
     hr();y+=24;
   }
   const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y);out.getContext('2d').drawImage(cv,0,0);return out;
