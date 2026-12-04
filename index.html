@@ -169,7 +169,8 @@ const CATS=[
  {id:'mt',name:'Matcha',em:'🍵',poste:'BAR',col:'#4f8a3a'},
  {id:'bt',name:'Bubble Tea',em:'🧋',poste:'BAR',col:'#7b4fa0'},
  {id:'ch',name:'Chocolat chaud',em:'🍫',poste:'BAR',col:'#7a4428'},
- {id:'cf',name:'Cafés',em:'☕',poste:'BAR',col:'#b0306a'}
+ {id:'cf',name:'Cafés',em:'☕',poste:'BAR',col:'#b0306a'},
+ {id:'bo',name:'Boissons',em:'🥤',poste:'BAR',col:'#2a7ab0'}
 ];
 /* Groupes d'options (choix obligatoires) */
 const GROUPS={
@@ -190,14 +191,19 @@ const P0=[
  ['mt','mt-latte','Matcha latte','🍵','#4f8a3a'],['mt','mt-mangue','Matcha mangue','🥭','#e8901c'],['mt','mt-fraise','Matcha fraise','🍓','#d6334a'],['mt','mt-pistache','Matcha pistache','🟢','#6e9a2f'],['mt','mt-choco','Matcha chocolat','🍫','#6b3a1e'],
  ['bt','bt-glace','Thé glacé','🧋','#a86a1e'],['bt','bt-peche','Thé pêche','🍑','#e9785a'],['bt','bt-brown','Brown Sugar','🟤','#5b3417'],['bt','bt-taro','Taro','🟣','#7b4fa0'],
  ['ch','ch-pistache','Chocolat pistache','🟢','#5f8f2f'],['ch','ch-oreo','Chocolat Oreo','🍪','#1f1f2b'],['ch','ch-speculoos','Chocolat spéculoos','🍪','#a0602a'],['ch','ch-blanc','Chocolat blanc','🤍','#b89b7a'],['ch','ch-viennois','Chocolat viennois','☁️','#7a4428'],
- ['cf','cf-expresso','Expresso','☕','#3d2b1f'],['cf','cf-double','Double expresso','☕','#2a1c13'],['cf','cf-cappuccino','Cappuccino','☕','#8a5a3a'],['cf','cf-latte-vanille','Latte vanille','🥛','#c08a3e']
+ ['cf','cf-expresso','Expresso','☕','#3d2b1f'],['cf','cf-double','Double expresso','☕','#2a1c13'],['cf','cf-cappuccino','Cappuccino','☕','#8a5a3a'],['cf','cf-latte-vanille','Latte vanille','🥛','#c08a3e'],
+ ['bo','bo-eau',"Bouteille d'eau",'💧','#2a7ab0'],['bo','bo-soda','Soda','🥤','#c0392b']
 ];
+/* Prix par défaut (modifiables dans Réglages) */
+const DEF_PRICES={'bo-eau':2.5,'bo-soda':3.5};
+P0.forEach(p=>{if(p[0]==='pk')DEF_PRICES[p[1]]=9});
 /* Options par catégorie, ajustées par produit */
 function optsFor(p){
   const c=p.cat,id=p.id;
   if(c==='mt')return {g:['temp','lait'],x:['chantilly','sup']};
   if(c==='bt'){if(id==='bt-brown')return {g:['lait'],x:['sup']};if(id==='bt-taro')return {g:['perles'],x:['sup']};
     if(p.custom)return {g:['sirop','perles'],x:['sup']};return {g:['sirop','perles'],x:['sup']}}
+  if(c==='bo')return {g:[],x:[]};
   if(c==='ch')return {g:[],x:['chantilly','sup']};
   if(c==='cf')return (id==='cf-cappuccino'||id==='cf-latte-vanille')?{g:['lait'],x:['chantilly','sup']}:{g:[],x:['sup']};
   return {g:[],x:['chantilly','sup']};
@@ -218,7 +224,7 @@ const hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-dig
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
 function products(){return P0.map(a=>({cat:a[0],id:a[1],name:a[2],em:a[3],col:a[4]})).concat(S.custom.map(p=>({...p,custom:true})))}
 const prod=id=>products().find(p=>p.id===id);
-const price=id=>{const v=S.prices[id];return v==null||v===''?null:+v};
+const price=id=>{const v=(id in S.prices)?S.prices[id]:DEF_PRICES[id];return v==null||v===''?null:+v};
 const xprice=id=>{const v=S.extraPrices[id];return v==null||v===''?0:+v};
 const laitPrice=()=>S.lait==null||S.lait===''?0:+S.lait;
 const catOf=id=>CATS.find(c=>c.id===id);
