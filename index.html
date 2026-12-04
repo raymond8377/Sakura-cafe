@@ -241,7 +241,8 @@ const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?
 function products(){return P0.map(a=>({cat:a[0],id:a[1],name:a[2],em:a[3],col:a[4]})).concat(S.custom.map(p=>({...p,custom:true})))}
 const prod=id=>products().find(p=>p.id===id);
 const price=id=>{const v=(id in S.prices)?S.prices[id]:DEF_PRICES[id];return v==null||v===''?null:+v};
-const xprice=id=>{const v=S.extraPrices[id];return v==null||v===''?0:+v};
+const DEF_X={sup:1};
+const xprice=id=>{const v=(id in S.extraPrices)?S.extraPrices[id]:DEF_X[id];return v==null||v===''?0:+v};
 const laitPrice=()=>S.lait==null||S.lait===''?0:+S.lait;
 const catOf=id=>CATS.find(c=>c.id===id);
 function lineUnit(l){let u=price(l.id)||0;(l.x||[]).forEach(x=>u+=xprice(x));if(l.o&&l.o.lait&&l.o.lait!=='Classique')u+=laitPrice();return r2(u)}
@@ -467,7 +468,7 @@ function renderSet(){
     <div class="panel"><h4 style="margin-top:0">Suppléments</h4><div class="prices">
       <div class="pi"><span>Chantilly</span><input inputmode="decimal" data-xp="chantilly" value="${S.extraPrices.chantilly==null?'':String(S.extraPrices.chantilly).replace('.',',')}" placeholder="désactivé"></div>
       <div class="pi"><span>Lait végétal (amande, avoine, coco)</span><input inputmode="decimal" data-lait value="${S.lait==null?'':String(S.lait).replace('.',',')}" placeholder="0"></div>
-      <div class="pi"><span>Supplément (topping…)</span><input inputmode="decimal" data-xp="sup" value="${S.extraPrices.sup==null?'':String(S.extraPrices.sup).replace('.',',')}" placeholder="désactivé"></div>
+      <div class="pi"><span>Supplément (topping…)</span><input inputmode="decimal" data-xp="sup" value="${xprice('sup')?String(xprice('sup')).replace('.',','):''}" placeholder="désactivé"></div>
     </div></div>
     <div class="panel"><h4 style="margin-top:0">Ajouter un produit</h4>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select id="ncat" style="padding:12px;border-radius:10px;border:2px solid var(--line);font-size:16px">${CATS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
