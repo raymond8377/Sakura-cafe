@@ -186,8 +186,11 @@ const GROUPS={
 const EXTRAS={
  chantilly:{name:'Chantilly'},
  sup:{name:'Supplément'},
- p1:{name:'Chantilly'},p2:{name:'Oreo'},p3:{name:'Nutella'},p4:{name:'Banane'},p5:{name:'Spéculoos'}
+ p1:{name:'Chantilly'},p2:{name:'Oreo'},p3:{name:'Nutella'},p4:{name:'Banane'},p5:{name:'Spéculoos'},
+ d1:{name:'Chantilly'},d2:{name:'Perles en plus'},d3:{name:'Sirop en plus'},d4:{name:'Oreo'},d5:{name:'Coulis caramel'}
 };
+/* 5 suppléments boissons (matcha, bubble tea, chocolat chaud), 1 € par défaut */
+const DRX=['d1','d2','d3','d4','d5'];
 /* 5 suppléments Fluffy Pancakes (nom et prix modifiables dans Réglages, 1 € par défaut) */
 const PKX=['p1','p2','p3','p4','p5'];
 const P0=[
@@ -225,13 +228,12 @@ P0.forEach(p=>{if(p[0]==='pk')DEF_PRICES[p[1]]=9});
 /* Options par catégorie, ajustées par produit */
 function optsFor(p){
   const c=p.cat,id=p.id;
-  if(c==='mt')return {g:['temp','lait'],x:['chantilly','sup']};
-  if(c==='bt'){if(id==='bt-brown')return {g:['lait'],x:['sup']};if(id==='bt-taro')return {g:['perles'],x:['sup']};
-    if(p.custom)return {g:['sirop','perles'],x:['sup']};return {g:['sirop','perles'],x:['sup']}}
+  if(c==='mt')return {g:['temp','lait'],x:DRX};
+  if(c==='bt'){if(id==='bt-brown')return {g:['lait'],x:DRX};if(id==='bt-taro')return {g:['perles'],x:DRX};return {g:['sirop','perles'],x:DRX}}
   if(c==='bo')return {g:[],x:[]};
   if(id==='pk-matcha')return {g:['creme'],x:PKX};
   if(c==='pk')return {g:[],x:PKX};
-  if(c==='ch')return {g:[],x:['chantilly','sup']};
+  if(c==='ch')return {g:[],x:DRX};
   if(c==='cf')return (id==='cf-cappuccino'||id==='cf-latte-vanille')?{g:['lait'],x:['chantilly','sup']}:{g:[],x:['sup']};
   return {g:[],x:['chantilly','sup']};
 }
@@ -256,7 +258,7 @@ const ECO_CATS=['mt','bt','ch'];
 function ecoProd(){const n=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const L=products().filter(p=>/eco\s*-?\s*cup/.test(n(p.name))&&!/retour|rendu|rembours|repris/.test(n(p.name)));const c=L.find(p=>p.custom);return c||L[0]||null}
 const price=id=>{const v=(id in S.prices)?S.prices[id]:DEF_PRICES[id];return v==null||v===''?null:+v};
-const DEF_X={sup:1,p1:1,p2:1,p3:1,p4:1,p5:1};
+const DEF_X={sup:1,p1:1,p2:1,p3:1,p4:1,p5:1,d1:1,d2:1,d3:1,d4:1,d5:1};
 const xname=x=>{const n=S.supNames&&S.supNames[x];return n!=null?n:(EXTRAS[x]||{}).name||''};
 const xprice=id=>{const v=(id in S.extraPrices)?S.extraPrices[id]:DEF_X[id];return v==null||v===''?0:+v};
 const laitPrice=()=>S.lait==null||S.lait===''?0:+S.lait;
@@ -497,6 +499,9 @@ function renderSet(){
     </div></div>
     <div class="panel"><h4 style="margin-top:0">🥞 Suppléments Fluffy Pancakes</h4><p style="color:var(--mut);margin-top:0">5 suppléments au choix sur chaque pancake. Changez le nom ou le prix ; videz le nom pour retirer un supplément.</p><div class="prices">
       ${PKX.map((x,i)=>`<div class="pi"><span style="flex:none;color:var(--mut)">${i+1}.</span><input data-xn="${x}" value="${esc(xname(x))}" placeholder="vide = retiré" style="flex:1;width:auto;text-align:left"><input inputmode="decimal" data-xp="${x}" value="${String(xprice(x)).replace('.',',')}" style="width:70px"></div>`).join('')}
+    </div></div>
+    <div class="panel"><h4 style="margin-top:0">🧋 Suppléments boissons (matcha, bubble tea, chocolat chaud)</h4><p style="color:var(--mut);margin-top:0">5 suppléments au choix, cumulables. Changez le nom ou le prix ; videz le nom pour retirer un supplément.</p><div class="prices">
+      ${DRX.map((x,i)=>`<div class="pi"><span style="flex:none;color:var(--mut)">${i+1}.</span><input data-xn="${x}" value="${esc(xname(x))}" placeholder="vide = retiré" style="flex:1;width:auto;text-align:left"><input inputmode="decimal" data-xp="${x}" value="${String(xprice(x)).replace('.',',')}" style="width:70px"></div>`).join('')}
     </div></div>
     <div class="panel"><h4 style="margin-top:0">Ajouter un produit</h4>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select id="ncat" style="padding:12px;border-radius:10px;border:2px solid var(--line);font-size:16px">${CATS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
