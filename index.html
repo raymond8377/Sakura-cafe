@@ -247,6 +247,10 @@ const hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-dig
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
 function products(){return P0.map(a=>({cat:a[0],id:a[1],name:a[2],em:a[3],col:a[4]})).concat(S.custom.map(p=>({...p,custom:true})))}
 const prod=id=>products().find(p=>p.id===id);
+/* Eco Cup (consigne gobelet) : on reprend la touche « Eco Cup » créée dans Réglages, ajoutée d'office aux matcha, bubble tea et chocolats chauds */
+const ECO_CATS=['mt','bt','ch'];
+function ecoProd(){const n=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const L=products().filter(p=>/eco\s*-?\s*cup/.test(n(p.name))&&!/retour|rendu|rembours|repris/.test(n(p.name)));return L[0]||null}
 const price=id=>{const v=(id in S.prices)?S.prices[id]:DEF_PRICES[id];return v==null||v===''?null:+v};
 const DEF_X={sup:1};
 const xprice=id=>{const v=(id in S.extraPrices)?S.extraPrices[id]:DEF_X[id];return v==null||v===''?0:+v};
@@ -298,26 +302,29 @@ function closeSheet(){$('#layer').innerHTML=''}
 function openItem(id){
   const p=prod(id),O=optsFor(p);
   const XS=O.x.filter(x=>xprice(x)>0),IG=ING[id]||[];
-  if(!O.g.length&&!XS.length&&!IG.length){addLine({id,q:1,o:{},x:[],s:[]});return}
-  const sel={},xs={},sans={};let q=1;
+  if(!O.g.length&&!XS.length&&!IG.length&&!(ECO_CATS.includes(p.cat)&&ecoProd())){addLine({id,q:1,o:{},x:[],s:[]});return}
+  const ECO=ECO_CATS.includes(p.cat)?ecoProd():null;
+  const sel={},xs={},sans={};let q=1,eco=!!ECO;
   const sansList=()=>IG.filter((g,i)=>sans[i]);
   if(O.g.includes('lait'))sel.lait='Classique';
   if(O.g.includes('temp'))sel.temp=p.cat==='mt'?'Glacé':'Chaud';
   const draw=()=>{
-    const unit=lineUnit({id,o:sel,x:Object.keys(xs).filter(k=>xs[k])});
+    const unit=lineUnit({id,o:sel,x:Object.keys(xs).filter(k=>xs[k])})+(eco?(price(ECO.id)||0):0);
     sheet(`<h2>${p.em||''} ${esc(lineName({id}))}</h2>${DESC[id]?`<div class="sub" style="font-style:italic">${esc(DESC[id])}</div>`:''}<div class="sub">${price(id)==null?'<span style="color:var(--warn)">Prix à définir dans Réglages</span>':eur(price(id))}</div>
     ${O.g.map(g=>`<div class="grp"><b>${GROUPS[g].name}${!sel[g]?'<em>à choisir</em>':''}${g==='lait'&&laitPrice()?` <small style="color:var(--mut);font-weight:600">(végétal +${eur(laitPrice())})</small>`:''}</b><div class="chips">${GROUPS[g].ch.map(c=>`<button class="chip ${sel[g]===c?'on':''}" data-g="${g}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`).join('')}
     ${IG.length?`<div class="grp"><b>Garnitures <small style="color:var(--mut);font-weight:600">(touchez pour retirer)</small></b><div class="chips">${IG.map((g,i)=>`<button class="chip ing ${sans[i]?'off':'on'}" data-ing="${i}">${sans[i]?'✕ Sans ':'✓ '}${esc(sans[i]?ingLabel(g).toLowerCase():ingLabel(g))}</button>`).join('')}</div></div>`:''}
     ${XS.length?`<div class="grp"><b>Suppléments</b><div class="chips">${XS.map(x=>`<button class="chip ${xs[x]?'on':''}" data-x="${x}">+ ${EXTRAS[x].name}<small>${eur(xprice(x))}</small></button>`).join('')}</div></div>`:''}
+    ${ECO?`<div class="grp"><b>Gobelet</b><div class="chips"><button class="chip ing ${eco?'on':'off'}" data-eco>${eco?'✓ ♻️ '+esc(ECO.name):'✕ Sans '+esc(ECO.name)}${price(ECO.id)!=null?`<small>${eur(price(ECO.id))}</small>`:''}</button></div></div>`:''}
     <div class="qty"><button data-q="-1">−</button><span>${q}</span><button data-q="1">+</button><span style="flex:1"></span><b style="font-size:22px">${eur(unit*q)}</b></div>
     <div class="foot"><button class="btn btn-g" data-close>Annuler</button><button class="btn btn-p" data-add ${O.g.every(g=>sel[g])?'':'disabled'}>Ajouter</button></div>`,e=>{
       const t=e.target.closest('button');if(!t)return;
       if(t.dataset.g){sel[t.dataset.g]=t.dataset.v;draw()}
+      else if('eco' in t.dataset){eco=!eco;draw()}
       else if(t.dataset.ing){sans[t.dataset.ing]=!sans[t.dataset.ing];draw()}
       else if(t.dataset.x){xs[t.dataset.x]=!xs[t.dataset.x];draw()}
       else if(t.dataset.q){q=Math.max(1,q+(+t.dataset.q));draw()}
       else if('close' in t.dataset)closeSheet();
-      else if('add' in t.dataset){const o={};O.g.forEach(g=>{if(!(g==='temp'&&false))o[g]=sel[g]});addLine({id,q,o,x:Object.keys(xs).filter(k=>xs[k]),s:sansList()});closeSheet()}
+      else if('add' in t.dataset){const o={};O.g.forEach(g=>{if(!(g==='temp'&&false))o[g]=sel[g]});addLine({id,q,o,x:Object.keys(xs).filter(k=>xs[k]),s:sansList()});if(ECO&&eco)addLine({id:ECO.id,q,o:{},x:[],s:[]});closeSheet()}
     })};
   draw();
 }
