@@ -198,7 +198,7 @@ const P0=[
  ['bt','bt-glace','Thé glacé','🧋','#a86a1e'],['bt','bt-peche','Thé pêche','🍑','#e9785a'],['bt','bt-brown','Brown Sugar','🟤','#5b3417'],['bt','bt-taro','Taro','🟣','#7b4fa0'],
  ['ch','ch-pistache','Chocolat pistache','🟢','#5f8f2f'],['ch','ch-oreo','Chocolat Oreo','🍪','#1f1f2b'],['ch','ch-speculoos','Chocolat spéculoos','🍪','#a0602a'],['ch','ch-blanc','Chocolat blanc','🤍','#b89b7a'],['ch','ch-viennois','Chocolat viennois','☁️','#7a4428'],
  ['cf','cf-expresso','Expresso','☕','#3d2b1f'],['cf','cf-double','Double expresso','☕','#2a1c13'],['cf','cf-cappuccino','Cappuccino','☕','#8a5a3a'],['cf','cf-latte-vanille','Latte vanille','🥛','#c08a3e'],
- ['bo','bo-eau',"Bouteille d'eau",'💧','#2a7ab0'],['bo','bo-soda','Soda','🥤','#c0392b']
+ ['bo','bo-eau',"Bouteille d'eau",'💧','#2a7ab0'],['bo','bo-soda','Soda','🥤','#c0392b'],['bo','bo-ecocup','Eco Cup','♻️','#2f8a5a']
 ];
 /* Garnitures (toppings) affichées et imprimées sur le ticket préparation */
 const DESC={
@@ -220,7 +220,7 @@ ING['pk-matcha']=['poudre de matcha'];
 const ingLabel=g=>{g=String(g).replace(/^1 /,'');return g.charAt(0).toUpperCase()+g.slice(1)};
 function lineDesc(l){const d=DESC[l.id]||'';if(!l.s||!l.s.length)return d;const out=l.s.map(x=>x.toLowerCase());return d.split(', ').filter(x=>!out.includes(x.toLowerCase())).join(', ')}
 /* Prix par défaut (modifiables dans Réglages) */
-const DEF_PRICES={'bo-eau':2.5,'bo-soda':3.5};
+const DEF_PRICES={'bo-eau':2.5,'bo-soda':3.5,'bo-ecocup':2};
 P0.forEach(p=>{if(p[0]==='pk')DEF_PRICES[p[1]]=9});
 /* Options par catégorie, ajustées par produit */
 function optsFor(p){
@@ -254,7 +254,7 @@ const prod=id=>products().find(p=>p.id===id);
 /* Eco Cup (consigne gobelet) : on reprend la touche « Eco Cup » créée dans Réglages, ajoutée d'office aux matcha, bubble tea et chocolats chauds */
 const ECO_CATS=['mt','bt','ch'];
 function ecoProd(){const n=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const L=products().filter(p=>/eco\s*-?\s*cup/.test(n(p.name))&&!/retour|rendu|rembours|repris/.test(n(p.name)));return L[0]||null}
+  const L=products().filter(p=>/eco\s*-?\s*cup/.test(n(p.name))&&!/retour|rendu|rembours|repris/.test(n(p.name)));const c=L.find(p=>p.custom);return c||L[0]||null}
 const price=id=>{const v=(id in S.prices)?S.prices[id]:DEF_PRICES[id];return v==null||v===''?null:+v};
 const DEF_X={sup:1,p1:1,p2:1,p3:1,p4:1,p5:1};
 const xname=x=>{const n=S.supNames&&S.supNames[x];return n!=null?n:(EXTRAS[x]||{}).name||''};
@@ -282,7 +282,7 @@ function show(v){view=v;document.querySelectorAll('.tabs button').forEach(b=>b.c
   if(v==='pos')renderPos();if(v==='orders')renderOrders();if(v==='bilan')renderBilan();if(v==='set')renderSet()}
 function renderPos(){
   $('#cats').innerHTML=CATS.map(c=>`<button data-c="${c.id}" style="--c:${c.col}" class="${c.id===cat?'on':''}">${c.em} ${esc(c.name)}</button>`).join('');
-  const list=products().filter(p=>p.cat===cat&&!S.hidden[p.id]);
+  const EP=ecoProd();const list=products().filter(p=>p.cat===cat&&!S.hidden[p.id]&&!(p.id==='bo-ecocup'&&EP&&EP.id!=='bo-ecocup'));
   $('#grid').innerHTML=list.map(p=>{const pr=price(p.id);return `<button class="item" style="--c:${p.col||catOf(p.cat).col}" data-p="${p.id}"><span class="em">${p.em||catOf(p.cat).em}</span><b>${esc(p.name)}</b>${pr==null?'<span class="pr na">Prix à définir</span>':`<span class="pr">${eur(pr)}</span>`}</button>`}).join('')||'<div class="empty">Aucun produit</div>';
   renderCart();
 }
