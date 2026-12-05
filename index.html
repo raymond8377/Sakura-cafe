@@ -185,8 +185,11 @@ const GROUPS={
 /* Suppléments payants (prix réglables) */
 const EXTRAS={
  chantilly:{name:'Chantilly'},
- sup:{name:'Supplément'}
+ sup:{name:'Supplément'},
+ p1:{name:'Chantilly'},p2:{name:'Oreo'},p3:{name:'Nutella'},p4:{name:'Banane'},p5:{name:'Spéculoos'}
 };
+/* 5 suppléments Fluffy Pancakes (nom et prix modifiables dans Réglages, 1 € par défaut) */
+const PKX=['p1','p2','p3','p4','p5'];
 const P0=[
  ['pk','pk-fraise','Fraise','🍓','#d6334a'],['pk','pk-mangue','Mangue','🥭','#e8901c'],['pk','pk-nutella','Nutella Banane','🍌','#6b3a1e'],
  ['pk','pk-pistache','Pistache','🟢','#5f8f2f'],['pk','pk-bueno','Le Bueno','🍫','#b5651d'],['pk','pk-oreo','Oreo','⚫','#1f1f2b'],['pk','pk-bounty','Bounty','🥥','#5a3a22'],
@@ -226,7 +229,8 @@ function optsFor(p){
   if(c==='bt'){if(id==='bt-brown')return {g:['lait'],x:['sup']};if(id==='bt-taro')return {g:['perles'],x:['sup']};
     if(p.custom)return {g:['sirop','perles'],x:['sup']};return {g:['sirop','perles'],x:['sup']}}
   if(c==='bo')return {g:[],x:[]};
-  if(id==='pk-matcha')return {g:['creme'],x:['chantilly','sup']};
+  if(id==='pk-matcha')return {g:['creme'],x:PKX};
+  if(c==='pk')return {g:[],x:PKX};
   if(c==='ch')return {g:[],x:['chantilly','sup']};
   if(c==='cf')return (id==='cf-cappuccino'||id==='cf-latte-vanille')?{g:['lait'],x:['chantilly','sup']}:{g:[],x:['sup']};
   return {g:[],x:['chantilly','sup']};
@@ -235,7 +239,7 @@ function optsFor(p){
 const LS='sakura-caisse-v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let S=ls.get(LS,null)||{prices:{},extraPrices:{},lait:null,custom:[],hidden:{},orders:[],n:0,day:null,closures:[],print:{auto:false,client:true,prep:true}};
-S.print=S.print||{auto:false,client:true,prep:true};S.custom=S.custom||[];S.hidden=S.hidden||{};S.extraPrices=S.extraPrices||{};S.closures=S.closures||[];
+S.print=S.print||{auto:false,client:true,prep:true};S.custom=S.custom||[];S.hidden=S.hidden||{};S.extraPrices=S.extraPrices||{};S.closures=S.closures||[];S.supNames=S.supNames||{};
 function save(){ls.set(LS,S)}
 let cart=[],cat='pk',view='pos';
 const $=s=>document.querySelector(s);
@@ -252,12 +256,13 @@ const ECO_CATS=['mt','bt','ch'];
 function ecoProd(){const n=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const L=products().filter(p=>/eco\s*-?\s*cup/.test(n(p.name))&&!/retour|rendu|rembours|repris/.test(n(p.name)));return L[0]||null}
 const price=id=>{const v=(id in S.prices)?S.prices[id]:DEF_PRICES[id];return v==null||v===''?null:+v};
-const DEF_X={sup:1};
+const DEF_X={sup:1,p1:1,p2:1,p3:1,p4:1,p5:1};
+const xname=x=>{const n=S.supNames&&S.supNames[x];return n!=null?n:(EXTRAS[x]||{}).name||''};
 const xprice=id=>{const v=(id in S.extraPrices)?S.extraPrices[id]:DEF_X[id];return v==null||v===''?0:+v};
 const laitPrice=()=>S.lait==null||S.lait===''?0:+S.lait;
 const catOf=id=>CATS.find(c=>c.id===id);
 function lineUnit(l){let u=price(l.id)||0;(l.x||[]).forEach(x=>u+=xprice(x));if(l.o&&l.o.lait&&l.o.lait!=='Classique')u+=laitPrice();return r2(u)}
-function lineOpts(l){const a=[];const o=l.o||{};Object.keys(o).forEach(k=>a.push(k==='temp'?o[k]:k==='creme'?'Crème '+o[k].toLowerCase():(k==='perles'?'Perles ':k==='sirop'?'Sirop ':'Lait ')+o[k].toLowerCase()));(l.x||[]).forEach(x=>a.push('+ '+EXTRAS[x].name.toLowerCase()));(l.s||[]).forEach(x=>a.push('SANS '+ingLabel(x).toLowerCase()));return a.join(' · ')}
+function lineOpts(l){const a=[];const o=l.o||{};Object.keys(o).forEach(k=>a.push(k==='temp'?o[k]:k==='creme'?'Crème '+o[k].toLowerCase():(k==='perles'?'Perles ':k==='sirop'?'Sirop ':'Lait ')+o[k].toLowerCase()));(l.x||[]).forEach(x=>a.push('+ '+xname(x).toLowerCase()));(l.s||[]).forEach(x=>a.push('SANS '+ingLabel(x).toLowerCase()));return a.join(' · ')}
 function lineName(l){const p=prod(l.id);const c=catOf(p?p.cat:'');if(!p)return l.name||'?';if(c&&c.id==='pk')return c.name+' '+p.name;if(c&&c.id==='bt')return 'Bubble Tea '+p.name;return p.name}
 const cartTotal=()=>r2(cart.reduce((s,l)=>s+lineUnit(l)*l.q,0));
 /* Remise à zéro automatique chaque nuit (la journée commerciale change à 5 h du matin) */
@@ -301,7 +306,7 @@ function closeSheet(){$('#layer').innerHTML=''}
 /* Choix des options d'un produit */
 function openItem(id){
   const p=prod(id),O=optsFor(p);
-  const XS=O.x.filter(x=>xprice(x)>0),IG=ING[id]||[];
+  const XS=O.x.filter(x=>xprice(x)>0&&xname(x).trim()),IG=ING[id]||[];
   if(!O.g.length&&!XS.length&&!IG.length&&!(ECO_CATS.includes(p.cat)&&ecoProd())){addLine({id,q:1,o:{},x:[],s:[]});return}
   const ECO=ECO_CATS.includes(p.cat)?ecoProd():null;
   const sel={},xs={},sans={};let q=1,eco=!!ECO;
@@ -313,7 +318,7 @@ function openItem(id){
     sheet(`<h2>${p.em||''} ${esc(lineName({id}))}</h2>${DESC[id]?`<div class="sub" style="font-style:italic">${esc(DESC[id])}</div>`:''}<div class="sub">${price(id)==null?'<span style="color:var(--warn)">Prix à définir dans Réglages</span>':eur(price(id))}</div>
     ${O.g.map(g=>`<div class="grp"><b>${GROUPS[g].name}${!sel[g]?'<em>à choisir</em>':''}${g==='lait'&&laitPrice()?` <small style="color:var(--mut);font-weight:600">(végétal +${eur(laitPrice())})</small>`:''}</b><div class="chips">${GROUPS[g].ch.map(c=>`<button class="chip ${sel[g]===c?'on':''}" data-g="${g}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`).join('')}
     ${IG.length?`<div class="grp"><b>Garnitures <small style="color:var(--mut);font-weight:600">(touchez pour retirer)</small></b><div class="chips">${IG.map((g,i)=>`<button class="chip ing ${sans[i]?'off':'on'}" data-ing="${i}">${sans[i]?'✕ Sans ':'✓ '}${esc(sans[i]?ingLabel(g).toLowerCase():ingLabel(g))}</button>`).join('')}</div></div>`:''}
-    ${XS.length?`<div class="grp"><b>Suppléments</b><div class="chips">${XS.map(x=>`<button class="chip ${xs[x]?'on':''}" data-x="${x}">+ ${EXTRAS[x].name}<small>${eur(xprice(x))}</small></button>`).join('')}</div></div>`:''}
+    ${XS.length?`<div class="grp"><b>Suppléments</b><div class="chips">${XS.map(x=>`<button class="chip ${xs[x]?'on':''}" data-x="${x}">+ ${esc(xname(x))}<small>${eur(xprice(x))}</small></button>`).join('')}</div></div>`:''}
     ${ECO?`<div class="grp"><b>Gobelet</b><div class="chips"><button class="chip ing ${eco?'on':'off'}" data-eco>${eco?'✓ ♻️ '+esc(ECO.name):'✕ Sans '+esc(ECO.name)}${price(ECO.id)!=null?`<small>${eur(price(ECO.id))}</small>`:''}</button></div></div>`:''}
     <div class="qty"><button data-q="-1">−</button><span>${q}</span><button data-q="1">+</button><span style="flex:1"></span><b style="font-size:22px">${eur(unit*q)}</b></div>
     <div class="foot"><button class="btn btn-g" data-close>Annuler</button><button class="btn btn-p" data-add ${O.g.every(g=>sel[g])?'':'disabled'}>Ajouter</button></div>`,e=>{
@@ -490,6 +495,9 @@ function renderSet(){
       <div class="pi"><span>Lait végétal (amande, avoine, coco)</span><input inputmode="decimal" data-lait value="${S.lait==null?'':String(S.lait).replace('.',',')}" placeholder="0"></div>
       <div class="pi"><span>Supplément (topping…)</span><input inputmode="decimal" data-xp="sup" value="${xprice('sup')?String(xprice('sup')).replace('.',','):''}" placeholder="désactivé"></div>
     </div></div>
+    <div class="panel"><h4 style="margin-top:0">🥞 Suppléments Fluffy Pancakes</h4><p style="color:var(--mut);margin-top:0">5 suppléments au choix sur chaque pancake. Changez le nom ou le prix ; videz le nom pour retirer un supplément.</p><div class="prices">
+      ${PKX.map((x,i)=>`<div class="pi"><span style="flex:none;color:var(--mut)">${i+1}.</span><input data-xn="${x}" value="${esc(xname(x))}" placeholder="vide = retiré" style="flex:1;width:auto;text-align:left"><input inputmode="decimal" data-xp="${x}" value="${String(xprice(x)).replace('.',',')}" style="width:70px"></div>`).join('')}
+    </div></div>
     <div class="panel"><h4 style="margin-top:0">Ajouter un produit</h4>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select id="ncat" style="padding:12px;border-radius:10px;border:2px solid var(--line);font-size:16px">${CATS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
       <input id="nname" placeholder="Nom du produit" style="flex:1;min-width:180px;padding:12px;border-radius:10px;border:2px solid var(--line);font-size:16px;-webkit-user-select:text;user-select:text">
@@ -499,6 +507,7 @@ function renderSet(){
 $('#set').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.price){const v=num(t.value);if(t.value.trim()===''){delete S.prices[t.dataset.price]}else if(v!=null&&v>=0){S.prices[t.dataset.price]=r2(v)}else{toast('Prix invalide');return}save();t.classList.toggle('na',price(t.dataset.price)==null);toast('Prix enregistré',1200)}
   if(t.dataset.xp){const v=num(t.value);if(t.value.trim()==='')delete S.extraPrices[t.dataset.xp];else if(v!=null&&v>=0)S.extraPrices[t.dataset.xp]=r2(v);save();toast('Prix enregistré',1200)}
+  if(t.dataset.xn){S.supNames[t.dataset.xn]=t.value.trim();save();toast('Supplément enregistré',1200)}
   if('lait' in t.dataset){const v=num(t.value);S.lait=t.value.trim()===''||v==null?null:r2(v);save();toast('Prix enregistré',1200)}});
 $('#set').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.pr){S.print[t.dataset.pr]=!S.print[t.dataset.pr];save();renderSet()}
