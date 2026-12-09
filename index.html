@@ -177,7 +177,7 @@ const CATS=[
 /* Groupes d'options (choix obligatoires) */
 const GROUPS={
  temp:{name:'Service',ch:['Glacé','Chaud']},
- lait:{name:'Lait',ch:['Classique','Amande','Avoine','Coco']},
+ lait:{name:'Lait',ch:['Classique',"Lait d'avoine",'Lait de coco',"Lait d'amandes"]},
  sirop:{name:'Sirop',ch:['Mangue','Pêche','Fraise','Fruit de la passion','Framboise']},
  creme:{name:'Crème',ch:['Mascarpone vanille','Mascarpone matcha']},
  taille:{name:'Taille',ch:['Petit','Grand']},
@@ -241,7 +241,7 @@ function optsFor(p){
   if(id==='pk-matcha')return {g:['creme'],x:PKX};
   if(c==='pk')return {g:[],x:PKX};
   if(c==='ch')return {g:[],x:DRX};
-  if(c==='cf')return (id==='cf-cappuccino'||id==='cf-latte-vanille')?{g:['lait'],x:['chantilly','sup']}:{g:[],x:['sup']};
+  if(c==='cf')return (id==='cf-cappuccino'||id==='cf-latte-vanille')?{g:['lait'],x:['chantilly','sup']}:{g:['lait'],x:['sup']};
   return {g:[],x:['chantilly','sup']};
 }
 /* =================== ÉTAT =================== */
@@ -250,6 +250,8 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 let S=ls.get(LS,null)||{prices:{},extraPrices:{},lait:null,custom:[],hidden:{},orders:[],n:0,day:null,closures:[],print:{auto:false,client:true,prep:true}};
 /* Nouveaux tarifs matcha (Petit/Grand) : on remplace une seule fois les anciens prix saisis sur la tablette */
 if(S&&!S.migSizes1){S.prices=S.prices||{};Object.keys(SIZES).forEach(id=>{delete S.prices[id];delete S.prices[id+'@G']});S.migSizes1=1;ls.set(LS,S)}
+/* Laits végétaux : supplément 1 € par défaut (une seule fois) */
+if(!S.migLait1){if(S.lait==null||S.lait===''||+S.lait===0)S.lait=1;S.migLait1=1;ls.set(LS,S)}
 S.print=S.print||{auto:false,client:true,prep:true};S.custom=S.custom||[];S.hidden=S.hidden||{};S.extraPrices=S.extraPrices||{};S.closures=S.closures||[];S.supNames=S.supNames||{};
 function save(){ls.set(LS,S)}
 let cart=[],cat='pk',view='pos';
@@ -270,12 +272,12 @@ const price=id=>{const v=(id in S.prices)?S.prices[id]:DEF_PRICES[id];return v==
 const DEF_X={sup:1,p1:1,p2:1,p3:1,p4:1,p5:1,d1:1,d2:1,d3:1,d4:1,d5:1};
 const xname=x=>{const n=S.supNames&&S.supNames[x];return n!=null?n:(EXTRAS[x]||{}).name||''};
 const xprice=id=>{const v=(id in S.extraPrices)?S.extraPrices[id]:DEF_X[id];return v==null||v===''?0:+v};
-const laitPrice=()=>S.lait==null||S.lait===''?0:+S.lait;
+const laitPrice=()=>S.lait==null||S.lait===''?1:+S.lait;
 const catOf=id=>CATS.find(c=>c.id===id);
 const basePrice=l=>(sized(l.id)&&l.o&&l.o.taille==='Grand')?price(l.id+'@G'):price(l.id);
 const priceTxt=id=>sized(id)?eur(price(id)||0)+' · '+eur(price(id+'@G')||0):eur(price(id));
 function lineUnit(l){let u=basePrice(l)||0;(l.x||[]).forEach(x=>u+=xprice(x));if(l.o&&l.o.lait&&l.o.lait!=='Classique')u+=laitPrice();return r2(u)}
-function lineOpts(l){const a=[];const o=l.o||{};Object.keys(o).forEach(k=>a.push(k==='temp'||k==='taille'?o[k]:k==='creme'?'Crème '+o[k].toLowerCase():(k==='perles'?'Perles ':k==='sirop'?'Sirop ':'Lait ')+o[k].toLowerCase()));(l.x||[]).forEach(x=>a.push('+ '+xname(x).toLowerCase()));(l.s||[]).forEach(x=>a.push('SANS '+ingLabel(x).toLowerCase()));return a.join(' · ')}
+function lineOpts(l){const a=[];const o=l.o||{};Object.keys(o).forEach(k=>a.push(k==='temp'||k==='taille'?o[k]:k==='creme'?'Crème '+o[k].toLowerCase():(k==='lait'&&/^lait /i.test(o[k])?o[k]:(k==='perles'?'Perles ':k==='sirop'?'Sirop ':'Lait ')+o[k].toLowerCase())));(l.x||[]).forEach(x=>a.push('+ '+xname(x).toLowerCase()));(l.s||[]).forEach(x=>a.push('SANS '+ingLabel(x).toLowerCase()));return a.join(' · ')}
 function lineName(l){const p=prod(l.id);const c=catOf(p?p.cat:'');if(!p)return l.name||'?';if(c&&c.id==='pk')return c.name+' '+p.name;if(c&&c.id==='bt')return 'Bubble Tea '+p.name;return p.name}
 const cartTotal=()=>r2(cart.reduce((s,l)=>s+lineUnit(l)*l.q,0));
 /* Remise à zéro automatique chaque nuit (la journée commerciale change à 5 h du matin) */
@@ -329,7 +331,7 @@ function openItem(id){
   const draw=()=>{
     const unit=lineUnit({id,o:sel,x:Object.keys(xs).filter(k=>xs[k])})+(eco?(price(ECO.id)||0):0);
     sheet(`<h2>${p.em||''} ${esc(lineName({id}))}</h2>${DESC[id]?`<div class="sub" style="font-style:italic">${esc(DESC[id])}</div>`:''}<div class="sub">${price(id)==null?'<span style="color:var(--warn)">Prix à définir dans Réglages</span>':(sized(id)?'Petit '+eur(price(id))+' · Grand '+eur(price(id+'@G')):eur(price(id)))}</div>
-    ${O.g.map(g=>`<div class="grp"><b>${GROUPS[g].name}${!sel[g]?'<em>à choisir</em>':''}${g==='lait'&&laitPrice()?` <small style="color:var(--mut);font-weight:600">(végétal +${eur(laitPrice())})</small>`:''}</b><div class="chips">${GROUPS[g].ch.map(c=>`<button class="chip ${sel[g]===c?'on':''}" data-g="${g}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`).join('')}
+    ${O.g.map(g=>`<div class="grp"><b>${GROUPS[g].name}${!sel[g]?'<em>à choisir</em>':''}${g==='lait'&&laitPrice()?` <small style="color:var(--mut);font-weight:600">(végétal +${eur(laitPrice())})</small>`:''}</b><div class="chips">${GROUPS[g].ch.map(c=>`<button class="chip ${sel[g]===c?'on':''}" data-g="${g}" data-v="${esc(c)}">${esc(c)}${g==='lait'&&c!=='Classique'&&laitPrice()?`<small>+${eur(laitPrice())}</small>`:''}</button>`).join('')}</div></div>`).join('')}
     ${IG.length?`<div class="grp"><b>Garnitures <small style="color:var(--mut);font-weight:600">(touchez pour retirer)</small></b><div class="chips">${IG.map((g,i)=>`<button class="chip ing ${sans[i]?'off':'on'}" data-ing="${i}">${sans[i]?'✕ Sans ':'✓ '}${esc(sans[i]?ingLabel(g).toLowerCase():ingLabel(g))}</button>`).join('')}</div></div>`:''}
     ${XS.length?`<div class="grp"><b>Suppléments</b><div class="chips">${XS.map(x=>`<button class="chip ${xs[x]?'on':''}" data-x="${x}">+ ${esc(xname(x))}<small>${eur(xprice(x))}</small></button>`).join('')}</div></div>`:''}
     ${ECO?`<div class="grp"><b>Gobelet</b><div class="chips"><button class="chip ing ${eco?'on':'off'}" data-eco>${eco?'✓ ♻️ '+esc(ECO.name):'✕ Sans '+esc(ECO.name)}${price(ECO.id)!=null?`<small>${eur(price(ECO.id))}</small>`:''}</button></div></div>`:''}
@@ -506,7 +508,7 @@ function renderSet(){
     </div>
     <div class="panel"><h4 style="margin-top:0">Suppléments</h4><div class="prices">
       <div class="pi"><span>Chantilly</span><input inputmode="decimal" data-xp="chantilly" value="${S.extraPrices.chantilly==null?'':String(S.extraPrices.chantilly).replace('.',',')}" placeholder="désactivé"></div>
-      <div class="pi"><span>Lait végétal (amande, avoine, coco)</span><input inputmode="decimal" data-lait value="${S.lait==null?'':String(S.lait).replace('.',',')}" placeholder="0"></div>
+      <div class="pi"><span>Lait végétal (avoine, coco, amandes)</span><input inputmode="decimal" data-lait value="${S.lait==null?'':String(S.lait).replace('.',',')}" placeholder="1"></div>
       <div class="pi"><span>Supplément (topping…)</span><input inputmode="decimal" data-xp="sup" value="${xprice('sup')?String(xprice('sup')).replace('.',','):''}" placeholder="désactivé"></div>
     </div></div>
     <div class="panel"><h4 style="margin-top:0">🥞 Suppléments Fluffy Pancakes</h4><p style="color:var(--mut);margin-top:0">5 suppléments au choix sur chaque pancake. Changez le nom ou le prix ; videz le nom pour retirer un supplément.</p><div class="prices">
