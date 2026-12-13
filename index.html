@@ -187,6 +187,7 @@ const GROUPS={
 const EXTRAS={
  chantilly:{name:'Chantilly'},
  sup:{name:'Supplément'},
+ cacahuete:{name:'Cacahuète'},
  p1:{name:'Chantilly'},p2:{name:'Oreo'},p3:{name:'Nutella'},p4:{name:'Banane'},p5:{name:'Spéculoos'},
  d1:{name:'Chantilly'},d2:{name:'Perles en plus'},d3:{name:'Sirop en plus'},d4:{name:'Oreo'},d5:{name:'Coulis caramel'}
 };
@@ -197,8 +198,8 @@ const PKX=['p1','p2','p3','p4','p5'];
 const P0=[
  ['pk','pk-fraise','Fraise','🍓','#d6334a'],['pk','pk-mangue','Mangue','🥭','#e8901c'],['pk','pk-nutella','Nutella Banane','🍌','#6b3a1e'],
  ['pk','pk-pistache','Pistache','🟢','#5f8f2f'],['pk','pk-bueno','Le Bueno','🍫','#b5651d'],['pk','pk-oreo','Oreo','⚫','#1f1f2b'],['pk','pk-bounty','Bounty','🥥','#5a3a22'],
- ['pk','pk-speculoos','Spéculoos','🍪','#a0602a'],['pk','pk-kinder','Kinder','🥛','#e0561b'],['pk','pk-matcha','Matcha','🍵','#3f7a3a'],['pk','pk-erable',"Sirop d'érable",'🍁','#b8461b'],
- ['mt','mt-latte','Matcha latte','🍵','#4f8a3a'],['mt','mt-latte-vanille','Matcha latte vanille','🍦','#c08a3e'],['mt','mt-chai','Chai latte','🫖','#a0602a'],
+ ['pk','pk-speculoos','Spéculoos','🍪','#a0602a'],['pk','pk-kinder','Kinder','🥛','#e0561b'],['pk','pk-matcha','Matcha','🍵','#3f7a3a'],['pk','pk-erable',"Sirop d'érable",'🍁','#b8461b'],['pk','pk-mms',"M&M's",'🍬','#c62828'],['pk','pk-chamallow','Chamallow','🍡','#e58fb0'],
+ ['mt','mt-latte','Matcha latte','🍵','#4f8a3a'],['mt','mt-latte-vanille','Matcha latte vanille','🍦','#c08a3e'],['mt','mt-chai','Chai latte','🫖','#a0602a'],['mt','mt-ube','Ube latte','💜','#7b4fa0'],['mt','mt-pistache-latte','Pistache latte','🟢','#6e9a2f'],
  ['mt','mt-mangue','Matcha mangue','🥭','#e8901c'],['mt','mt-fraise','Matcha fraise','🍓','#d6334a'],['mt','mt-pistache','Matcha pistache','🟢','#6e9a2f'],['mt','mt-choco','Matcha chocolat','🍫','#6b3a1e'],['mt','mt-vanille','Matcha vanille','🍦','#d9b36a'],['mt','mt-chocoblanc','Matcha chocolat blanc','🤍','#b89b7a'],
  ['bt','bt-glace','Thé glacé','🧋','#a86a1e'],['bt','bt-peche','Thé pêche','🍑','#e9785a'],['bt','bt-brown','Brown Sugar','🟤','#5b3417'],['bt','bt-taro','Taro','🟣','#7b4fa0'],
  ['ch','ch-pistache','Chocolat pistache','🟢','#5f8f2f'],['ch','ch-oreo','Chocolat Oreo','🍪','#1f1f2b'],['ch','ch-speculoos','Chocolat spéculoos','🍪','#a0602a'],['ch','ch-blanc','Chocolat blanc','🤍','#b89b7a'],['ch','ch-viennois','Chocolat viennois','☁️','#7a4428'],
@@ -217,7 +218,9 @@ const DESC={
  'pk-nutella':'Nutella fondant, bananes fraîches',
  'pk-pistache':'Chocolat blanc, crème de pistache, éclats de pistaches',
  'pk-bueno':'Crème de Bueno, filet de chocolat blanc',
- 'pk-oreo':"Chocolat blanc, éclats d'Oreo, 1 Oreo"
+ 'pk-oreo':"Chocolat blanc, éclats d'Oreo, 1 Oreo",
+ 'pk-mms':"Chocolat noir, M&M's",
+ 'pk-chamallow':'Chocolat au lait, filet de chocolat blanc, Chamallow'
 };
 /* Garnitures qu'on peut retirer (cocher/décocher) sur chaque Fluffy Pancake */
 const ING={};Object.keys(DESC).forEach(k=>ING[k]=DESC[k].split(', '));
@@ -229,7 +232,7 @@ const DEF_PRICES={'bo-eau':2.5,'bo-soda':3.5,'bo-ecocup':2};
 P0.forEach(p=>{if(p[0]==='pk')DEF_PRICES[p[1]]=9});
 /* Boissons en 2 tailles : [Petit, Grand]. Le prix Grand est réglable dans Réglages (clé « id@G ») */
 const SIZES={'mt-mangue':[7,9],'mt-fraise':[7,9],'mt-pistache':[7,9],'mt-choco':[7,9],'mt-vanille':[7,9],'mt-chocoblanc':[7,9],
- 'mt-latte-vanille':[6,8],'mt-latte':[6,8],'mt-chai':[6,8]};
+ 'mt-latte-vanille':[6,8],'mt-latte':[6,8],'mt-chai':[6,8],'mt-ube':[6,8],'mt-pistache-latte':[6,8]};
 Object.keys(SIZES).forEach(id=>{DEF_PRICES[id]=SIZES[id][0];DEF_PRICES[id+'@G']=SIZES[id][1]});
 const sized=id=>id in SIZES;
 /* Options par catégorie, ajustées par produit */
@@ -239,6 +242,7 @@ function optsFor(p){
   if(c==='bt'){if(id==='bt-brown')return {g:['lait'],x:DRX};if(id==='bt-taro')return {g:['perles'],x:DRX};return {g:['sirop','perles'],x:DRX}}
   if(c==='bo')return {g:[],x:[]};
   if(id==='pk-matcha')return {g:['creme'],x:PKX};
+  if(id==='pk-bueno')return {g:[],x:PKX.concat('cacahuete')};
   if(c==='pk')return {g:[],x:PKX};
   if(c==='ch')return {g:['lait'],x:DRX};
   if(c==='cf')return (id==='cf-cappuccino'||id==='cf-latte-vanille')?{g:['lait'],x:['chantilly','sup']}:{g:['lait'],x:['sup']};
@@ -269,7 +273,7 @@ const ECO_CATS=['mt','bt','ch'];
 function ecoProd(){const n=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const L=products().filter(p=>/eco\s*-?\s*cup/.test(n(p.name))&&!/retour|rendu|rembours|repris/.test(n(p.name)));const c=L.find(p=>p.custom);return c||L[0]||null}
 const price=id=>{const v=(id in S.prices)?S.prices[id]:DEF_PRICES[id];return v==null||v===''?null:+v};
-const DEF_X={sup:1,p1:1,p2:1,p3:1,p4:1,p5:1,d1:1,d2:1,d3:1,d4:1,d5:1};
+const DEF_X={cacahuete:1,sup:1,p1:1,p2:1,p3:1,p4:1,p5:1,d1:1,d2:1,d3:1,d4:1,d5:1};
 const xname=x=>{const n=S.supNames&&S.supNames[x];return n!=null?n:(EXTRAS[x]||{}).name||''};
 const xprice=id=>{const v=(id in S.extraPrices)?S.extraPrices[id]:DEF_X[id];return v==null||v===''?0:+v};
 const laitPrice=()=>S.lait==null||S.lait===''?1:+S.lait;
@@ -509,6 +513,7 @@ function renderSet(){
     <div class="panel"><h4 style="margin-top:0">Suppléments</h4><div class="prices">
       <div class="pi"><span>Chantilly</span><input inputmode="decimal" data-xp="chantilly" value="${S.extraPrices.chantilly==null?'':String(S.extraPrices.chantilly).replace('.',',')}" placeholder="désactivé"></div>
       <div class="pi"><span>Lait végétal (avoine, coco, amandes)</span><input inputmode="decimal" data-lait value="${S.lait==null?'':String(S.lait).replace('.',',')}" placeholder="1"></div>
+      <div class="pi"><span>Cacahuète (Le Bueno)</span><input inputmode="decimal" data-xp="cacahuete" value="${String(xprice('cacahuete')).replace('.',',')}" placeholder="désactivé"></div>
       <div class="pi"><span>Supplément (topping…)</span><input inputmode="decimal" data-xp="sup" value="${xprice('sup')?String(xprice('sup')).replace('.',','):''}" placeholder="désactivé"></div>
     </div></div>
     <div class="panel"><h4 style="margin-top:0">🥞 Suppléments Fluffy Pancakes</h4><p style="color:var(--mut);margin-top:0">5 suppléments au choix sur chaque pancake. Changez le nom ou le prix ; videz le nom pour retirer un supplément.</p><div class="prices">
