@@ -199,7 +199,7 @@ const P0=[
  ['pk','pk-fraise','Fraise','🍓','#d6334a'],['pk','pk-mangue','Mangue','🥭','#e8901c'],['pk','pk-nutella','Nutella Banane','🍌','#6b3a1e'],
  ['pk','pk-pistache','Pistache','🟢','#5f8f2f'],['pk','pk-bueno','Le Bueno','🍫','#b5651d'],['pk','pk-oreo','Oreo','⚫','#1f1f2b'],['pk','pk-bounty','Bounty','🥥','#5a3a22'],
  ['pk','pk-speculoos','Spéculoos','🍪','#a0602a'],['pk','pk-kinder','Kinder','🥛','#e0561b'],['pk','pk-matcha','Matcha','🍵','#3f7a3a'],['pk','pk-erable',"Sirop d'érable",'🍁','#b8461b'],['pk','pk-mms',"M&M's",'🍬','#c62828'],['pk','pk-chamallow','Chamallow','🍡','#e58fb0'],
- ['mt','mt-latte','Matcha latte','🍵','#4f8a3a'],['mt','mt-latte-vanille','Matcha latte vanille','🍦','#c08a3e'],['mt','mt-chai','Chai latte','🫖','#a0602a'],['mt','mt-ube','Ube latte','💜','#7b4fa0'],['mt','mt-pistache-latte','Pistache latte','🟢','#6e9a2f'],
+ ['mt','mt-latte','Matcha latte','🍵','#4f8a3a'],['mt','mt-latte-vanille','Matcha latte vanille','🍦','#c08a3e'],['mt','mt-chai','Chai latte','🫖','#a0602a'],['mt','mt-ube','Ube latte','💜','#7b4fa0'],['mt','mt-pink','Pink latte','🌸','#e0568f'],['mt','mt-pistache-latte','Pistache latte','🟢','#6e9a2f'],
  ['mt','mt-mangue','Matcha mangue','🥭','#e8901c'],['mt','mt-fraise','Matcha fraise','🍓','#d6334a'],['mt','mt-pistache','Matcha pistache','🟢','#6e9a2f'],['mt','mt-choco','Matcha chocolat','🍫','#6b3a1e'],['mt','mt-vanille','Matcha vanille','🍦','#d9b36a'],['mt','mt-chocoblanc','Matcha chocolat blanc','🤍','#b89b7a'],
  ['bt','bt-glace','Thé glacé','🧋','#a86a1e'],['bt','bt-peche','Thé pêche','🍑','#e9785a'],['bt','bt-brown','Brown Sugar','🟤','#5b3417'],['bt','bt-taro','Taro','🟣','#7b4fa0'],
  ['ch','ch-pistache','Chocolat pistache','🟢','#5f8f2f'],['ch','ch-oreo','Chocolat Oreo','🍪','#1f1f2b'],['ch','ch-speculoos','Chocolat spéculoos','🍪','#a0602a'],['ch','ch-blanc','Chocolat blanc','🤍','#b89b7a'],['ch','ch-viennois','Chocolat viennois','☁️','#7a4428'],
@@ -232,7 +232,7 @@ const DEF_PRICES={'bo-eau':2.5,'bo-soda':3.5,'bo-ecocup':2};
 P0.forEach(p=>{if(p[0]==='pk')DEF_PRICES[p[1]]=9});
 /* Boissons en 2 tailles : [Petit, Grand]. Le prix Grand est réglable dans Réglages (clé « id@G ») */
 const SIZES={'mt-mangue':[7,9],'mt-fraise':[7,9],'mt-pistache':[7,9],'mt-choco':[7,9],'mt-vanille':[7,9],'mt-chocoblanc':[7,9],
- 'mt-latte-vanille':[6,8],'mt-latte':[6,8],'mt-chai':[6,8],'mt-ube':[6,8],'mt-pistache-latte':[6,8]};
+ 'mt-latte-vanille':[6,8],'mt-latte':[6,8],'mt-chai':[6,8],'mt-ube':[6,8],'mt-pink':[6,8],'mt-pistache-latte':[6,8]};
 Object.keys(SIZES).forEach(id=>{DEF_PRICES[id]=SIZES[id][0];DEF_PRICES[id+'@G']=SIZES[id][1]});
 const sized=id=>id in SIZES;
 /* Options par catégorie, ajustées par produit */
